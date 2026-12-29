@@ -85,3 +85,14 @@ CARGO_NET_OFFLINE=true CARGO_TARGET_DIR="$PWD/target" ./scripts/demo.sh
 - 今回は上記2件のみ実行した。許可済みのローカルプロセスで起動できたため、前回の権限エラーによる保留を解除した。利用者のターミナルでの手動起動、jsdom、実 Codex の複数回修正は今回の対象外。
 
 Cucumber の出力書式、ローカルの信頼境界、意味的網羅と中断直後の重複実行の制約は残る。未知の権限エラーやサービス障害の分類には標準エラーとイベントの調査が必要。BLOCKED は工程停止を示し、原因には環境不備、証拠不足、ポリシー違反を含む。ゲートの not executed は未実施、spawn エラーは実行不能。ログに認証キーや未精査の実プロンプトを転載しない。
+
+## Multi-Project Support（2026-12-29）
+
+調査時点で Step 1 はファイル単位の許可範囲、検証コピー、任意のゲート配列を実装済みだった。Step 2 は版別のレビュー履歴と承認失効に対応していた。Git ルートの指定、導入時の設定と版管理、開発用バイナリに依存しない Step 2、案件別の検索と知識の昇格を追加した。[導入手順](projects.md) を参照。
+
+- scripts/check.sh は 39 シナリオ・114 ステップと通常テストが合格。scripts/demo.sh は初回 unit と bdd の失敗後、2 回目に全 7 ゲートが合格。
+- 一時領域に cargo install --debug --locked した CLI で tests/projects.py が合格。新規・既存の独立した Git リポジトリで、Codex スタブによる候補生成、Python コンパイルと JavaScript ファイルの内容検査、同一 ID の状態・成果物・レビューの分離、別案件の承認拒否、コミット別検索、昇格、リンクと範囲外指定の拒否を確認。JavaScript の実行や実案件の E2E は含まない。
+- tests/role_sessions.py は初回に Red の証拠不足で停止。Cargo をオフラインにし、一時ビルド先を指定した再試験で合格。tests/http_flow.py も合格。tests/browser.cjs は Chromium で承認、修正、統合 7 ゲート、S1 の検証完了を確認し終了コード 0。
+- 今回は利用枠を消費する実 Codex Smoke Test を未実行。jsdom は未導入で npm レジストリの名前解決もできず、tests/console.cjs は未実行。
+
+残課題はルート直下に実装とテストが混在する構成への対応、Step 2 の Cucumber 出力形式の汎用化、実行コマンドの OS レベルの隔離、レビュアーの本人確認。検索は許可したファイルの部分一致で、全文検索サーバーや自動プロンプト挿入は導入していない。

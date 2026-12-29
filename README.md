@@ -4,6 +4,10 @@ Rust 製の Step 1 CLI と Python 標準ライブラリの Step 2 レビュー�
 
 **Step 1 の過去の検証状況**　Rust 1.101.0で通常の品質チェックと[Fake Runnerのデモ](docs/demo-report.json)が合格しました。実CodexのSmoke Testも通常のMacターミナルからの実行で合格しました（63.97秒、利用者提供ログ）。[実測ログ](docs/verification.log) と [実装状況](docs/status.md) を参照してください。
 
+## 独立した Git リポジトリで使う
+
+Factory 側で `cargo install --locked --path .` を実行します。新規は `factory --project /path/to/new new`、既存は `factory --project /path/to/repo init` で導入します。[案件設定・実行・Knowledge の日本語手順](docs/projects.md) を参照してください。以降は Factory 本体の開発用デモです。
+
 ## Step 2 を試す
 
 Rust の準備は下記を参照してください。Python 3.10 以上を使い、リポジトリ直下で実行します。

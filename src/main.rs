@@ -4,8 +4,16 @@ use std::{env, fs, path::Path, sync::atomic::Ordering};
 
 fn main() -> Result<()> {
     let args: Vec<_> = env::args().skip(1).collect();
+    if args.first().is_some_and(|a| a == "--project") {
+        return project(&args[1..]);
+    }
     let root = Path::new(".factory");
     match args.as_slice() {
+        [op] if op == "--version" => println!("factory {}", env!("CARGO_PKG_VERSION")),
+        [op] if op == "--help" => println!(
+            "factory --project GIT_ROOT new|init|run|inspect|status|cancel|draft|serve|resume|search|promote
+See factory --project --help"
+        ),
         [op, id] if op == "status" => {
             println!(
                 "{}",
@@ -46,5 +54,34 @@ fn main() -> Result<()> {
             "factory run ID TASK.json fake|codex | inspect ID TASK.json | status ID | cancel ID"
         ),
     }
+    Ok(())
+}
+
+// Package the review console with cargo install. Import only the bundled modules.
+fn project(args: &[String]) -> Result<()> {
+    let bundle = tempfile::tempdir()?;
+    for (name, content) in [
+        ("project.py", include_str!("../workflow/project.py")),
+        ("factory.py", include_str!("../workflow/factory.py")),
+        ("engine.py", include_str!("../workflow/engine.py")),
+        ("spec.py", include_str!("../workflow/spec.py")),
+        ("app.js", include_str!("../workflow/app.js")),
+        ("index.html", include_str!("../workflow/index.html")),
+    ] {
+        fs::write(bundle.path().join(name), content)?;
+    }
+    let status = std::process::Command::new("python3")
+        .args([
+            "-I",
+            "-B",
+            "-c",
+            "import sys; sys.path.insert(0, sys.argv.pop(1)); import project; project.main()",
+        ])
+        .arg(bundle.path())
+        .arg(env::current_exe()?)
+        .arg(env!("CARGO_PKG_VERSION"))
+        .args(args)
+        .status()?;
+    ensure!(status.success(), "project command failed");
     Ok(())
 }

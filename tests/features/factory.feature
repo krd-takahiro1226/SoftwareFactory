@@ -75,3 +75,9 @@ Feature: Only verified work can be delivered
       | revision   | rereview   |
       | phase      | blocked    |
       | false-red  | blocked    |
+
+  Scenario: Independent Git projects keep their own evidence and knowledge
+    Given two Git repositories with different quality gates
+    When the installed CLI uses the same run and review names in both
+    Then evidence and knowledge stay local and only reviewed knowledge is shared
+    And incompatible versions and paths escaping the project are rejected

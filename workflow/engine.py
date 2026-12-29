@@ -12,6 +12,7 @@ from spec import (
     diff,
 )
 
+project_task = None
 ROOT = Path(".factory/projects")
 BIN = Path(__file__).resolve().parents[1] / "target/debug/factory"
 
@@ -221,6 +222,7 @@ def check(state):
     try:
         ok = (
             fingerprint(state) == state["hash"]
+            and (project_task is None or project_task() == state["config"])
             and inputs(state["config"]) == state["files"]
             and (
                 not state.get("candidate")

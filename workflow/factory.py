@@ -107,7 +107,8 @@ def main():
     init = commands.add_parser("draft")
     init.add_argument("name")
     init.add_argument("request")
-    init.add_argument("--task", default="tasks/add.json")
+    if e.project_task is None:
+        init.add_argument("--task", default="tasks/add.json")
     init.add_argument("--mode", choices=["fake", "codex"], required=True)
     commands.add_parser("resume").add_argument("name")
     commands.add_parser("serve").add_argument("--port", type=int, default=8765)
@@ -132,7 +133,8 @@ def main():
         path = project(args.name)
         with e.lock():
             path.parent.mkdir(exist_ok=True)
-            e.create(path, args.request, e.read(Path(args.task)), args.mode)
+            config = e.project_task() if e.project_task else e.read(Path(args.task))
+            e.create(path, args.request, config, args.mode)
 
 
 if __name__ == "__main__":

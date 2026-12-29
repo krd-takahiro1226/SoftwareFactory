@@ -181,3 +181,32 @@ fn workflow_test(world: &mut Case, outcome: String) {
     );
     assert_eq!(String::from_utf8(output.stdout).unwrap().trim(), outcome);
 }
+
+#[given("two Git repositories with different quality gates")]
+fn repositories(world: &mut Case) {
+    world.condition = "repositories".into();
+}
+
+#[when("the installed CLI uses the same run and review names in both")]
+fn projects(world: &mut Case) {
+    let result = std::process::Command::new("python3")
+        .args(["tests/projects.py", env!("CARGO_BIN_EXE_factory")])
+        .output()
+        .unwrap();
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    world.condition = String::from_utf8(result.stdout).unwrap();
+}
+
+#[then("evidence and knowledge stay local and only reviewed knowledge is shared")]
+fn isolated(world: &mut Case) {
+    assert!(world.condition.contains("isolated"));
+}
+
+#[then("incompatible versions and paths escaping the project are rejected")]
+fn confined(world: &mut Case) {
+    assert!(world.condition.contains("confined"));
+}
