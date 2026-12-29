@@ -1,0 +1,283 @@
+{
+  "state": "COMPLETED",
+  "history": [
+    "PENDING",
+    "IMPLEMENTING",
+    "VERIFYING",
+    "REWORK",
+    "IMPLEMENTING",
+    "VERIFYING",
+    "COMPLETED"
+  ],
+  "attempts": [
+    {
+      "agent": {
+        "output": {
+          "command": [
+            "fake"
+          ],
+          "code": 0,
+          "stdout": "success",
+          "stderr": "",
+          "reason": null
+        },
+        "session": null,
+        "usage": [],
+        "events": [
+          {
+            "repair": false,
+            "type": "fake"
+          }
+        ]
+      },
+      "gates": [
+        {
+          "name": "protected",
+          "hash": "2c3e2d8a214389986499b3b9ff8332ea6f6b799b21f9ac3cf3cd7d436d6f63f5",
+          "result": {
+            "command": [
+              "internal",
+              "protected"
+            ],
+            "code": 0,
+            "stdout": "[]",
+            "stderr": "",
+            "reason": null
+          }
+        },
+        {
+          "name": "scope",
+          "hash": "2c3e2d8a214389986499b3b9ff8332ea6f6b799b21f9ac3cf3cd7d436d6f63f5",
+          "result": {
+            "command": [
+              "internal",
+              "scope"
+            ],
+            "code": 0,
+            "stdout": "[]",
+            "stderr": "",
+            "reason": null
+          }
+        },
+        {
+          "name": "format",
+          "hash": "2c3e2d8a214389986499b3b9ff8332ea6f6b799b21f9ac3cf3cd7d436d6f63f5",
+          "result": {
+            "command": [
+              "cargo",
+              "fmt",
+              "--all",
+              "--",
+              "--check"
+            ],
+            "code": 0,
+            "stdout": "",
+            "stderr": "",
+            "reason": null
+          }
+        },
+        {
+          "name": "compile",
+          "hash": "2c3e2d8a214389986499b3b9ff8332ea6f6b799b21f9ac3cf3cd7d436d6f63f5",
+          "result": {
+            "command": [
+              "cargo",
+              "check",
+              "--all-targets"
+            ],
+            "code": 0,
+            "stdout": "",
+            "stderr": "     Locking 139 packages to highest compatible versions\n    Checking arithmetic v0.1.0 (/Users/Takahiro/Desktop/趣味/softwareFactory/.factory/demo-1798469139-10629/1/verify)\n    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.75s\n",
+            "reason": null
+          }
+        },
+        {
+          "name": "lint",
+          "hash": "2c3e2d8a214389986499b3b9ff8332ea6f6b799b21f9ac3cf3cd7d436d6f63f5",
+          "result": {
+            "command": [
+              "cargo",
+              "clippy",
+              "--all-targets",
+              "--",
+              "-D",
+              "warnings"
+            ],
+            "code": 0,
+            "stdout": "",
+            "stderr": "    Checking arithmetic v0.1.0 (/Users/Takahiro/Desktop/趣味/softwareFactory/.factory/demo-1798469139-10629/1/verify)\n    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.45s\n",
+            "reason": null
+          }
+        },
+        {
+          "name": "unit",
+          "hash": "2c3e2d8a214389986499b3b9ff8332ea6f6b799b21f9ac3cf3cd7d436d6f63f5",
+          "result": {
+            "command": [
+              "cargo",
+              "test",
+              "--test",
+              "unit"
+            ],
+            "code": 101,
+            "stdout": "\nrunning 1 test\ntest positive ... FAILED\n\nfailures:\n\n---- positive stdout ----\n\nthread 'positive' (18474135) panicked at tests/unit.rs:3:5:\nassertion `left == right` failed\n  left: -1\n right: 5\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    positive\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n",
+            "stderr": "   Compiling arithmetic v0.1.0 (/Users/Takahiro/Desktop/趣味/softwareFactory/.factory/demo-1798469139-10629/1/verify)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.06s\n     Running tests/unit.rs (/Users/Takahiro/Desktop/趣味/softwareFactory/target/debug/build/arithmetic/54aaf7b85fe9b7bf/out/unit-54aaf7b85fe9b7bf)\nerror: test failed, to rerun pass `--test unit`\n",
+            "reason": "exit status: 101"
+          }
+        },
+        {
+          "name": "bdd",
+          "hash": "2c3e2d8a214389986499b3b9ff8332ea6f6b799b21f9ac3cf3cd7d436d6f63f5",
+          "result": {
+            "command": [
+              "cargo",
+              "test",
+              "--test",
+              "acceptance"
+            ],
+            "code": 101,
+            "stdout": "Feature: Addition\n  Scenario: Signed inputs\n   ✔  When I add -2 and 5\n   ✘  Then the sum is 3\n      Step failed:\n      Defined: tests/features/add.feature:4:5\n      Matched: tests/acceptance.rs:11:1\n      Step panicked. Captured output: assertion `left == right` failed\n        left: -7\n       right: 3\n[Summary]\n1 feature\n1 scenario (1 failed)\n2 steps (1 passed, 1 failed)\n",
+            "stderr": "   Compiling arithmetic v0.1.0 (/Users/Takahiro/Desktop/趣味/softwareFactory/.factory/demo-1798469139-10629/1/verify)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.42s\n     Running tests/acceptance.rs (/Users/Takahiro/Desktop/趣味/softwareFactory/target/debug/build/arithmetic/f3255ffca2282f77/out/acceptance-f3255ffca2282f77)\n\nthread 'main' (18474542) panicked at /Users/Takahiro/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cucumber-0.21.1/src/cucumber.rs:1287:13:\n1 step failed\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\nerror: test failed, to rerun pass `--test acceptance`\n",
+            "reason": "exit status: 101"
+          }
+        }
+      ]
+    },
+    {
+      "agent": {
+        "output": {
+          "command": [
+            "fake"
+          ],
+          "code": 0,
+          "stdout": "success",
+          "stderr": "",
+          "reason": null
+        },
+        "session": null,
+        "usage": [],
+        "events": [
+          {
+            "repair": true,
+            "type": "fake"
+          }
+        ]
+      },
+      "gates": [
+        {
+          "name": "protected",
+          "hash": "70d914d4e6bd9f2784b7ed9a22872c44cac80307087525862c167f715e0e8033",
+          "result": {
+            "command": [
+              "internal",
+              "protected"
+            ],
+            "code": 0,
+            "stdout": "[]",
+            "stderr": "",
+            "reason": null
+          }
+        },
+        {
+          "name": "scope",
+          "hash": "70d914d4e6bd9f2784b7ed9a22872c44cac80307087525862c167f715e0e8033",
+          "result": {
+            "command": [
+              "internal",
+              "scope"
+            ],
+            "code": 0,
+            "stdout": "[]",
+            "stderr": "",
+            "reason": null
+          }
+        },
+        {
+          "name": "format",
+          "hash": "70d914d4e6bd9f2784b7ed9a22872c44cac80307087525862c167f715e0e8033",
+          "result": {
+            "command": [
+              "cargo",
+              "fmt",
+              "--all",
+              "--",
+              "--check"
+            ],
+            "code": 0,
+            "stdout": "",
+            "stderr": "",
+            "reason": null
+          }
+        },
+        {
+          "name": "compile",
+          "hash": "70d914d4e6bd9f2784b7ed9a22872c44cac80307087525862c167f715e0e8033",
+          "result": {
+            "command": [
+              "cargo",
+              "check",
+              "--all-targets"
+            ],
+            "code": 0,
+            "stdout": "",
+            "stderr": "     Locking 139 packages to highest compatible versions\n    Checking arithmetic v0.1.0 (/Users/Takahiro/Desktop/趣味/softwareFactory/.factory/demo-1798469139-10629/2/verify)\n    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.33s\n",
+            "reason": null
+          }
+        },
+        {
+          "name": "lint",
+          "hash": "70d914d4e6bd9f2784b7ed9a22872c44cac80307087525862c167f715e0e8033",
+          "result": {
+            "command": [
+              "cargo",
+              "clippy",
+              "--all-targets",
+              "--",
+              "-D",
+              "warnings"
+            ],
+            "code": 0,
+            "stdout": "",
+            "stderr": "    Checking arithmetic v0.1.0 (/Users/Takahiro/Desktop/趣味/softwareFactory/.factory/demo-1798469139-10629/2/verify)\n    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.71s\n",
+            "reason": null
+          }
+        },
+        {
+          "name": "unit",
+          "hash": "70d914d4e6bd9f2784b7ed9a22872c44cac80307087525862c167f715e0e8033",
+          "result": {
+            "command": [
+              "cargo",
+              "test",
+              "--test",
+              "unit"
+            ],
+            "code": 0,
+            "stdout": "\nrunning 1 test\ntest positive ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n",
+            "stderr": "   Compiling arithmetic v0.1.0 (/Users/Takahiro/Desktop/趣味/softwareFactory/.factory/demo-1798469139-10629/2/verify)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.94s\n     Running tests/unit.rs (/Users/Takahiro/Desktop/趣味/softwareFactory/target/debug/build/arithmetic/54aaf7b85fe9b7bf/out/unit-54aaf7b85fe9b7bf)\n",
+            "reason": null
+          }
+        },
+        {
+          "name": "bdd",
+          "hash": "70d914d4e6bd9f2784b7ed9a22872c44cac80307087525862c167f715e0e8033",
+          "result": {
+            "command": [
+              "cargo",
+              "test",
+              "--test",
+              "acceptance"
+            ],
+            "code": 0,
+            "stdout": "Feature: Addition\n  Scenario: Signed inputs\n   ✔  When I add -2 and 5\n   ✔  Then the sum is 3\n[Summary]\n1 feature\n1 scenario (1 passed)\n2 steps (2 passed)\n",
+            "stderr": "   Compiling arithmetic v0.1.0 (/Users/Takahiro/Desktop/趣味/softwareFactory/.factory/demo-1798469139-10629/2/verify)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.72s\n     Running tests/acceptance.rs (/Users/Takahiro/Desktop/趣味/softwareFactory/target/debug/build/arithmetic/f3255ffca2282f77/out/acceptance-f3255ffca2282f77)\n",
+            "reason": null
+          }
+        }
+      ]
+    }
+  ],
+  "reason": "all required gates passed",
+  "fingerprint": "3a2728acedf6ac86d9725c7062ef8e4c7154c6e6378a8b3c10990b4f26299b78:0c7a7b2e0f853f3e417780bc3657c79a2e6e7a7c9a62ebabcb336702c64e5af3:{\"goal\":\"Implement add(a: i32, b: i32) as signed addition for inputs whose sum fits i32. Edit only src/lib.rs. Tests are provided externally. Do not generate build files.\",\"source\":\"sample\",\"approved\":\"approved\",\"allowed\":[\"src/lib.rs\"],\"max_attempts\":3,\"timeout_secs\":900,\"total_secs\":1800,\"model\":null,\"effort\":\"medium\",\"gates\":[{\"name\":\"format\",\"command\":[\"cargo\",\"fmt\",\"--all\",\"--\",\"--check\"],\"required\":true,\"enabled\":true},{\"name\":\"compile\",\"command\":[\"cargo\",\"check\",\"--all-targets\"],\"required\":true,\"enabled\":true},{\"name\":\"lint\",\"command\":[\"cargo\",\"clippy\",\"--all-targets\",\"--\",\"-D\",\"warnings\"],\"required\":true,\"enabled\":true},{\"name\":\"unit\",\"command\":[\"cargo\",\"test\",\"--test\",\"unit\"],\"required\":true,\"enabled\":true},{\"name\":\"bdd\",\"command\":[\"cargo\",\"test\",\"--test\",\"acceptance\"],\"required\":true,\"enabled\":true}]}",
+  "started": 1798469140
+}

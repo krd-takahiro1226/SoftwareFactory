@@ -1,0 +1,215 @@
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.69s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.47s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.45s
+     Running unittests src/lib.rs (target/debug/build/factory/2b59d4fc9f747100/out/factory-2b59d4fc9f747100)
+
+running 4 tests
+test transition_matrix ... ok
+test agent::event_contract ... ok
+test verify::missing_or_mixed_evidence_never_passes ... ok
+test workspace::snapshot_rejects_links_and_preserves_content ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/build/factory/1a4a38c62a453213/out/factory-1a4a38c62a453213)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/behavior.rs (target/debug/build/factory/17b0e8a5985ca60e/out/behavior-17b0e8a5985ca60e)
+Feature: Only verified work can be delivered
+  Scenario Outline: Delivery decisions are observable in the task report
+   ✔  Given a task with correct
+   ✔  When the factory processes the task
+   ✔  Then its status is COMPLETED after 1 attempts
+   ✔  And its evidence shows passed
+  Scenario Outline: Delivery decisions are observable in the task report
+   ✔  Given a task with repair
+   ✔  When the factory processes the task
+   ✔  Then its status is COMPLETED after 2 attempts
+   ✔  And its evidence shows feedback
+  Scenario Outline: Delivery decisions are observable in the task report
+   ✔  Given a task with false-success
+   ✔  When the factory processes the task
+   ✔  Then its status is FAILED after 1 attempts
+   ✔  And its evidence shows rejected
+  Scenario Outline: Delivery decisions are observable in the task report
+   ✔  Given a task with skipped
+   ✔  When the factory processes the task
+   ✔  Then its status is BLOCKED after 1 attempts
+   ✔  And its evidence shows missing
+  Scenario Outline: Delivery decisions are observable in the task report
+   ✔  Given a task with exhausted
+   ✔  When the factory processes the task
+   ✔  Then its status is FAILED after 2 attempts
+   ✔  And its evidence shows rejected
+  Scenario Outline: Delivery decisions are observable in the task report
+   ✔  Given a task with timeout
+   ✔  When the factory processes the task
+   ✔  Then its status is FAILED after 1 attempts
+   ✔  And its evidence shows timeout
+  Scenario Outline: Delivery decisions are observable in the task report
+   ✔  Given a task with crash
+   ✔  When the factory processes the task
+   ✔  Then its status is FAILED after 1 attempts
+   ✔  And its evidence shows crashed
+  Scenario Outline: Delivery decisions are observable in the task report
+   ✔  Given a task with test-tamper
+   ✔  When the factory processes the task
+   ✔  Then its status is BLOCKED after 1 attempts
+   ✔  And its evidence shows protected
+  Scenario Outline: Delivery decisions are observable in the task report
+   ✔  Given a task with scope
+   ✔  When the factory processes the task
+   ✔  Then its status is BLOCKED after 1 attempts
+   ✔  And its evidence shows forbidden
+  Scenario Outline: Delivery decisions are observable in the task report
+   ✔  Given a task with restart
+   ✔  When the factory processes the task
+   ✔  Then its status is COMPLETED after 2 attempts
+   ✔  And its evidence shows feedback
+  Scenario Outline: Delivery decisions are observable in the task report
+   ✔  Given a task with cancel
+   ✔  When the factory processes the task
+   ✔  Then its status is CANCELLED after 1 attempts
+   ✔  And its evidence shows stopped
+  Scenario Outline: Delivery decisions are observable in the task report
+   ✔  Given a task with duplicate
+   ✔  When the factory processes the task
+   ✔  Then its status is COMPLETED after 1 attempts
+   ✔  And its evidence shows unique
+  Scenario Outline: Step 2 enforces review and evidence boundaries
+   ✔  Given a workflow case pending
+   ✔  Then the workflow enforces no-development
+  Scenario Outline: Step 2 enforces review and evidence boundaries
+   ✔  Given a workflow case edited
+   ✔  Then the workflow enforces superseded
+  Scenario Outline: Step 2 enforces review and evidence boundaries
+   ✔  Given a workflow case rejected
+   ✔  Then the workflow enforces revision
+  Scenario Outline: Step 2 enforces review and evidence boundaries
+   ✔  Given a workflow case agent
+   ✔  Then the workflow enforces forbidden
+  Scenario Outline: Step 2 enforces review and evidence boundaries
+   ✔  Given a workflow case dependencies
+   ✔  Then the workflow enforces ordered
+  Scenario Outline: Step 2 enforces review and evidence boundaries
+   ✔  Given a workflow case weakened
+   ✔  Then the workflow enforces harness
+  Scenario Outline: Step 2 enforces review and evidence boundaries
+   ✔  Given a workflow case implicit
+   ✔  Then the workflow enforces behavior
+  Scenario Outline: Step 2 enforces review and evidence boundaries
+   ✔  Given a workflow case payment
+   ✔  Then the workflow enforces review
+  Scenario Outline: Step 2 enforces review and evidence boundaries
+   ✔  Given a workflow case routine
+   ✔  Then the workflow enforces automatic
+  Scenario Outline: Step 2 enforces review and evidence boundaries
+   ✔  Given a workflow case graph
+   ✔  Then the workflow enforces invalid
+  Scenario Outline: Step 2 enforces review and evidence boundaries
+   ✔  Given a workflow case diff
+   ✔  Then the workflow enforces evidence
+  Scenario Outline: Policy changes require an explicit decision
+   ✔  Given a workflow case permissions
+   ✔  Then the workflow enforces harness
+  Scenario Outline: Policy changes require an explicit decision
+   ✔  Given a workflow case gates
+   ✔  Then the workflow enforces harness
+  Scenario Outline: Policy changes require an explicit decision
+   ✔  Given a workflow case api
+   ✔  Then the workflow enforces architecture
+  Scenario Outline: Policy changes require an explicit decision
+   ✔  Given a workflow case replay
+   ✔  Then the workflow enforces forbidden
+  Scenario Outline: Policy changes require an explicit decision
+   ✔  Given a workflow case candidate
+   ✔  Then the workflow enforces superseded
+[Summary]
+1 feature
+28 scenarios (28 passed)
+80 steps (80 passed)
+     Running tests/cli.rs (target/debug/build/factory/5b4d5fc1c6fc448f/out/cli-5b4d5fc1c6fc448f)
+
+running 2 tests
+test codex_smoke ... ignored, requires authenticated Codex and consumes quota
+Cancelled attempts=2 cancelled / .factory/demo/report.json
+Error: task did not complete
+test interruption_lock_and_cancellation ... ok
+
+test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.53s
+
+   Doc-tests factory
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.14s
+     Running `target/debug/factory run demo-1798471135-26224 tasks/add.json fake`
+Completed attempts=2 all required gates passed / .factory/demo-1798471135-26224/report.json
+[('protected', 0), ('scope', 0), ('format', 0), ('compile', 0), ('lint', 0), ('unit', 101), ('bdd', 101)]
+[('protected', 0), ('scope', 0), ('format', 0), ('compile', 0), ('lint', 0), ('unit', 0), ('bdd', 0)]
+.factory/demo-1798471135-26224/report.json
+Codex protocol stub: separate sessions and conditional reviews OK
+Console → review → Red → Step 1 repair → White → integration OK
+
+2026-12-29 12:43〜12:49 JST 実ブラウザ・実 Codex 再検証
+Node.js v26.4.0 / Playwright 1.66.1 / Chromium revision 1260
+codex-cli 0.180.0 / Logged in using ChatGPT
+
+通常の実行権限（workspace-write）
+$ node tests/browser.cjs
+exit 1: Chromium launch SIGTRAP
+bootstrap_check_in org.chromium.Chromium.MachPortRendezvousServer: Permission denied (1100)
+$ CARGO_NET_OFFLINE=true CARGO_TARGET_DIR="$PWD/target" cargo test --test cli codex_smoke -- --ignored --exact
+exit 101: codex exit 1, failed to initialize in-process app-server client: Operation not permitted (os error 1)
+
+サンドボックス外の実行許可を得て実行
+$ CARGO_NET_OFFLINE=true CARGO_TARGET_DIR="$PWD/target" node tests/browser.cjs
+exit 0: Chromium launch, GET / and /app.js HTTP 200; POST /api 200 and expected 409.
+全アサーション成功（COMPLETED、integration 7、verified S1、実装2試行）。
+
+通常の実行権限
+$ CARGO_NET_OFFLINE=true ./scripts/check.sh
+exit 0: 28 scenarios (28 passed), 80 steps (80 passed), cargo test success
+$ CARGO_NET_OFFLINE=true CARGO_TARGET_DIR="$PWD/target" ./scripts/demo.sh
+Completed attempts=2 all required gates passed
+[('protected', 0), ('scope', 0), ('format', 0), ('compile', 0), ('lint', 0), ('unit', 101), ('bdd', 101)]
+[('protected', 0), ('scope', 0), ('format', 0), ('compile', 0), ('lint', 0), ('unit', 0), ('bdd', 0)]
+.factory/demo-1798515894-48675/report.json
+
+サンドボックス外の実行許可を得て、コピーした sample、approved、tasks で実 Codex Step 2。
+draft --mode codex --task tasks/add.json と serve --port 0 を使用。
+テスト用承認は HTTP API で自動実施、承認キーは記録していない。
+初回: .factory/verification-live-20261229-124429/draft.log
+exit 1: validate(s) -> ValueError: rules 未対応
+再試験要求: 負数とゼロを含む整数を加算したい
+証跡: .factory/verification-live-20261229-124601/.factory/projects/live/project.json
+ドライバー（試験時の外部スクリプトのコピー）: .factory/verification-live-20261229-124601/verify.py
+Phase/status: (0, 'PENDING_REVIEW') Planner / QA / Architect
+Test review: 0 Intent
+Test review: 1 Intent
+Test review: 2 Behavior
+Phase/status: (7, 'READY')
+Red: protected=0 scope=0 format=0 compile=0 lint=0 unit=101 bdd=101
+2 features, 14 scenarios (14 failed), 14 steps (14 failed)
+Phase/status: (8, 'READY')
+Developer step2-a4cbd8515c05eeee: COMPLETED, 1 attempt, all 7 gates=0
+Phase/status: (10, 'READY')
+Refactor step2-94b655b4e57fb78b: COMPLETED, 1 attempt, all 7 gates=0
+Phase/status: (11, 'READY')
+Reviewer / Adversarial Tester: both pass=true, unverified=[]
+Test review: 11 Behavior
+Phase/status: (12, 'READY')
+Integration: protected=0 scope=0 format=0 compile=0 lint=0 unit=0 bdd=0
+2 features, 14 scenarios (14 passed), 28 steps (28 passed)
+Test review: 13 Behavior
+Phase/status: (14, 'COMPLETED')
+PASS: real Codex all phases; verified scenarios S1–S13; elapsed seconds 153.85; exit 0.
+
+$ CARGO_NET_OFFLINE=true CARGO_TARGET_DIR="$PWD/target" cargo test --test cli codex_smoke -- --ignored --exact
+test codex_smoke ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 16.05s

@@ -1,0 +1,259 @@
+PASS manifests, task and gate list
+PASS 12 distinct examples (not executed)
+WARNING: proceeding, even though we could not create PATH aliases: Operation not permitted (os error 1)
+codex-cli 0.180.0
+WARNING: proceeding, even though we could not create PATH aliases: Operation not permitted (os error 1)
+PASS CLI flags in installed help
+cargo MISSING
+rustc MISSING
+rustfmt MISSING
+PASS shell syntax
+./scripts/check.sh: line 4: cargo: command not found
+check exit=127
+./scripts/demo.sh: line 5: cargo: command not found
+demo exit=127
+Rust installation follow-up
+rustc 1.101.0 (4fe83d837 2026-12-22)
+cargo 1.101.0 (6b5fa4792 2026-12-16)
+cargo fmt --check exit=0
+sample rustfmt exit=0
+Isolated rustc probes (state without serde, sample templates from src/agent.rs)
+
+running 1 test
+test transition_matrix ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 1 test
+test positive ... FAILED
+
+failures:
+
+---- positive stdout ----
+
+thread 'positive' (18453860) panicked at approved/tests/unit.rs:3:5:
+assertion `left == right` failed
+  left: -1
+ right: 5
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    positive
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 1 test
+test positive ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: no matching package named `anyhow` found
+location searched: crates.io index
+required by package `factory v0.1.0 (/Users/Takahiro/Desktop/趣味/softwareFactory)`
+note: offline mode (via `--offline`) can sometimes cause surprising resolution failures
+help: if this error is too confusing you may wish to retry without `--offline`
+check exit=101
+error: no matching package named `anyhow` found
+location searched: crates.io index
+required by package `factory v0.1.0 (/Users/Takahiro/Desktop/趣味/softwareFactory)`
+note: offline mode (via `--offline`) can sometimes cause surprising resolution failures
+help: if this error is too confusing you may wish to retry without `--offline`
+demo exit=101
+    Updating crates.io index
+error: failed to get `anyhow` as a dependency of package `factory v0.1.0 (/Users/Takahiro/Desktop/趣味/softwareFactory)`
+
+Caused by:
+  failed to load source for dependency `anyhow`
+
+Caused by:
+  unable to update registry `crates-io`
+
+Caused by:
+  download of config.json failed
+
+Caused by:
+  [6] Couldn't resolve host name (Could not resolve host: index.crates.io)
+
+=== Post-fetch verification (offline) ===
+rustc 1.101.0 (4fe83d837 2026-12-22)
+cargo 1.101.0 (6b5fa4792 2026-12-16)
+Initial BDD run before fixture fix
+12 scenarios (12 failed)
+39 steps (27 passed, 12 failed)
+Final scripts/check.sh
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.23s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.27s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.05s
+     Running unittests src/lib.rs (target/debug/build/factory/2b59d4fc9f747100/out/factory-2b59d4fc9f747100)
+
+running 4 tests
+test transition_matrix ... ok
+test verify::missing_or_mixed_evidence_never_passes ... ok
+test agent::event_contract ... ok
+test workspace::snapshot_rejects_links_and_preserves_content ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running unittests src/main.rs (target/debug/build/factory/1a4a38c62a453213/out/factory-1a4a38c62a453213)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/behavior.rs (target/debug/build/factory/17b0e8a5985ca60e/out/behavior-17b0e8a5985ca60e)
+Feature: Only verified work can be delivered
+  Scenario Outline: Delivery decisions are observable in the task report
+   ✔  Given a task with correct
+   ✔  When the factory processes the task
+   ✔  Then its status is COMPLETED after 1 attempts
+   ✔  And its evidence shows passed
+  Scenario Outline: Delivery decisions are observable in the task report
+   ✔  Given a task with repair
+   ✔  When the factory processes the task
+   ✔  Then its status is COMPLETED after 2 attempts
+   ✔  And its evidence shows feedback
+  Scenario Outline: Delivery decisions are observable in the task report
+   ✔  Given a task with false-success
+   ✔  When the factory processes the task
+   ✔  Then its status is FAILED after 1 attempts
+   ✔  And its evidence shows rejected
+  Scenario Outline: Delivery decisions are observable in the task report
+   ✔  Given a task with skipped
+   ✔  When the factory processes the task
+   ✔  Then its status is BLOCKED after 1 attempts
+   ✔  And its evidence shows missing
+  Scenario Outline: Delivery decisions are observable in the task report
+   ✔  Given a task with exhausted
+   ✔  When the factory processes the task
+   ✔  Then its status is FAILED after 2 attempts
+   ✔  And its evidence shows rejected
+  Scenario Outline: Delivery decisions are observable in the task report
+   ✔  Given a task with timeout
+   ✔  When the factory processes the task
+   ✔  Then its status is FAILED after 1 attempts
+   ✔  And its evidence shows timeout
+  Scenario Outline: Delivery decisions are observable in the task report
+   ✔  Given a task with crash
+   ✔  When the factory processes the task
+   ✔  Then its status is FAILED after 1 attempts
+   ✔  And its evidence shows crashed
+  Scenario Outline: Delivery decisions are observable in the task report
+   ✔  Given a task with test-tamper
+   ✔  When the factory processes the task
+   ✔  Then its status is BLOCKED after 1 attempts
+   ✔  And its evidence shows protected
+  Scenario Outline: Delivery decisions are observable in the task report
+   ✔  Given a task with scope
+   ✔  When the factory processes the task
+   ✔  Then its status is BLOCKED after 1 attempts
+   ✔  And its evidence shows forbidden
+  Scenario Outline: Delivery decisions are observable in the task report
+   ✔  Given a task with restart
+   ✔  When the factory processes the task
+   ✔  Then its status is COMPLETED after 2 attempts
+   ✔  And its evidence shows feedback
+  Scenario Outline: Delivery decisions are observable in the task report
+   ✔  Given a task with cancel
+   ✔  When the factory processes the task
+   ✔  Then its status is CANCELLED after 1 attempts
+   ✔  And its evidence shows stopped
+  Scenario Outline: Delivery decisions are observable in the task report
+   ✔  Given a task with duplicate
+   ✔  When the factory processes the task
+   ✔  Then its status is COMPLETED after 1 attempts
+   ✔  And its evidence shows unique
+[Summary]
+1 feature
+12 scenarios (12 passed)
+48 steps (48 passed)
+     Running tests/cli.rs (target/debug/build/factory/5b4d5fc1c6fc448f/out/cli-5b4d5fc1c6fc448f)
+
+running 2 tests
+test codex_smoke ... ignored, requires authenticated Codex and consumes quota
+Cancelled attempts=2 cancelled / .factory/demo/report.json
+Error: task did not complete
+test interruption_lock_and_cancellation ... ok
+
+test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.43s
+
+   Doc-tests factory
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+scripts/check.sh exit=0
+First scripts/demo.sh
+    Blocking waiting for file lock on build directory
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 34.74s
+     Running `target/debug/factory run demo-1798469028-8024 tasks/add.json fake`
+Completed attempts=2 all required gates passed / .factory/demo-1798469028-8024/report.json
+[('protected', 0), ('scope', 0), ('format', 0), ('compile', 0), ('lint', 0), ('unit', 101), ('bdd', 101)]
+[('protected', 0), ('scope', 0), ('format', 0), ('compile', 0), ('lint', 0), ('unit', 0), ('bdd', 0)]
+.factory/demo-1798469028-8024/report.json
+Final scripts/demo.sh
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.16s
+     Running `target/debug/factory run demo-1798469139-10629 tasks/add.json fake`
+Completed attempts=2 all required gates passed / .factory/demo-1798469139-10629/report.json
+[('protected', 0), ('scope', 0), ('format', 0), ('compile', 0), ('lint', 0), ('unit', 101), ('bdd', 101)]
+[('protected', 0), ('scope', 0), ('format', 0), ('compile', 0), ('lint', 0), ('unit', 0), ('bdd', 0)]
+.factory/demo-1798469139-10629/report.json
+scripts/demo.sh exit=0
+
+=== Real Codex smoke test (2026-12-28) ===
+codex-cli 0.180.0
+codex login status: Logged in using ChatGPT
+CARGO_NET_OFFLINE=true cargo test --test cli codex_smoke -- --ignored --exact
+running 1 test
+test codex_smoke ... FAILED
+Codex command: codex exec --json --sandbox workspace-write --skip-git-repo-check --ephemeral --no-subagents --effort medium -
+Codex stderr:
+WARNING: proceeding, even though we could not create PATH aliases: Operation not permitted (os error 1)
+Error: failed to initialize in-process app-server client: Operation not permitted (os error 1)
+Codex exit=1; stdout empty; session=None; usage=[]; events=[]; gates=[]
+Factory state: FAILED; history: PENDING, IMPLEMENTING, FAILED; attempts=1
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.28s
+codex_smoke exit=101
+Real model response and verification gates unverified.
+
+Regression checks following the smoke attempt
+CARGO_NET_OFFLINE=true ./scripts/check.sh
+4 unit tests passed
+12 scenarios (12 passed)
+48 steps (48 passed)
+1 CLI test passed; 1 ignored (codex_smoke, run separately above)
+scripts/check.sh exit=0
+CARGO_NET_OFFLINE=true CARGO_TARGET_DIR="$PWD/target" ./scripts/demo.sh
+Completed attempts=2 all required gates passed / .factory/demo-1798469568-12751/report.json
+[('protected', 0), ('scope', 0), ('format', 0), ('compile', 0), ('lint', 0), ('unit', 101), ('bdd', 101)]
+[('protected', 0), ('scope', 0), ('format', 0), ('compile', 0), ('lint', 0), ('unit', 0), ('bdd', 0)]
+scripts/demo.sh exit=0
+
+=== Real Codex smoke test (normal Mac terminal; user-provided output, recorded 2026-12-29) ===
+cargo test --test cli codex_smoke -- --ignored --exact
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.47s
+     Running tests/cli.rs (target/debug/build/factory/5b4d5fc1c6fc448f/out/cli-5b4d5fc1c6fc448f)
+
+running 1 test
+
+test codex_smoke has been running for over 60 seconds
+test codex_smoke ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 63.97s
+
+Passing assertions in tests/cli.rs: COMPLETED with max_attempts=1, session ID present.
+COMPLETED requires all seven mandatory gates to pass.
+Per-gate output and usage values were not included in the user-provided output.
+
+Regression checks after recording the successful terminal smoke result
+CARGO_NET_OFFLINE=true ./scripts/check.sh
+4 unit tests passed; 12 scenarios and 48 steps passed; 1 CLI test passed
+scripts/check.sh exit=0
+CARGO_NET_OFFLINE=true CARGO_TARGET_DIR="$PWD/target" ./scripts/demo.sh
+Completed attempts=2 all required gates passed / .factory/demo-1798470014-15902/report.json
+[('protected', 0), ('scope', 0), ('format', 0), ('compile', 0), ('lint', 0), ('unit', 101), ('bdd', 101)]
+[('protected', 0), ('scope', 0), ('format', 0), ('compile', 0), ('lint', 0), ('unit', 0), ('bdd', 0)]
+scripts/demo.sh exit=0

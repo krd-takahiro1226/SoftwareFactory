@@ -1,0 +1,13 @@
+{
+  "goal":"Implement add(a: i32, b: i32) as signed addition for inputs whose sum fits i32. Edit only src/lib.rs. Tests are provided externally. Do not generate build files.",
+  "source":"sample", "approved":"approved", "allowed":["src/lib.rs"],
+  "max_attempts":3, "timeout_secs":900, "total_secs":1800,
+  "model":null, "effort":"medium",
+  "gates":[
+    {"name":"format","command":["cargo","fmt","--all","--","--check"]},
+    {"name":"compile","command":["cargo","check","--all-targets"]},
+    {"name":"lint","command":["cargo","clippy","--all-targets","--","-D","warnings"]},
+    {"name":"unit","command":["cargo","test","--test","unit"]},
+    {"name":"bdd","command":["cargo","test","--test","acceptance"]}
+  ]
+}

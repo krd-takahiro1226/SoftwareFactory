@@ -1,0 +1,12 @@
+[package]
+name = "arithmetic"
+version = "0.1.0"
+edition = "2021"
+
+[dev-dependencies]
+cucumber = "0.21"
+futures = "0.3"
+
+[[test]]
+name = "acceptance"
+harness = false

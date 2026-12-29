@@ -1,0 +1,87 @@
+# Step 1 実装・検証レポート
+
+2026-12-29更新。Rust 1.101.0で通常の品質チェックとFake Runnerデモが合格。実CodexのSmoke Testも通常のMacターミナルからの実行で合格。実行記録は [verification.log](verification.log)。
+
+| 項目 | 実装 | 確認結果 |
+|---|---|---|
+| CLI、8状態、JSON保存、再開、排他 | src/main.rs、src/lib.rs | cargo build --locked、型検査、Clippy、整形チェック合格 |
+| Codex・Fake、JSONL、セッション、usage、タイムアウト、停止 | src/agent.rs、src/process.rs | 実CodexのSmoke Testが合格（利用者提供ログ、63.97秒）。1試行でCOMPLETED、セッションID取得、必須7ゲート合格 |
+| ファイル分離、保護・範囲、5外部ゲート、再試行 | src/workspace.rs、src/verify.rs、tasks/add.json | デモで7ゲートの実行を確認 |
+| Factoryの業務ルール | tests/features/factory.feature、tests/behavior.rs | Cucumber全12シナリオ・48ステップ合格 |
+| プロセスの競合・強制終了・再開・キャンセル | tests/cli.rs | CLI統合テスト1件合格 |
+| 状態遷移、証拠欠落、JSONL、リンク拒否 | src内の単体テスト | 全64状態対を含む単体テスト4件合格 |
+| Rust加算サンプル、Unit、Cucumber、失敗から修正 | sample、approved、scripts/demo.sh | 独立した2つのタスクIDでいずれも2試行目に完了 |
+
+## 合格基準
+
+全64状態対の許可・拒否、12業務ケース、CLIの異常系、イベントと証拠の単体テストをすべて通す。デモで初回unit・bdd失敗、異なる成果物で2回目の全7ゲート合格を確認する。行カバレッジは未計測。実CodexのSmoke Testは別枠で手動実行する。通常のテスト合格から実Codexの合格を推定しない。
+
+## 実Codex Smoke Test（2026-12-28〜29）
+
+`CARGO_NET_OFFLINE=true cargo test --test cli codex_smoke -- --ignored --exact` を実行した。Codexのログイン状態は `Logged in using ChatGPT`。1試行で `PENDING → IMPLEMENTING → FAILED` となった。Codexプロセスの終了コードは1、テストコマンドの終了コードは101。標準出力は空で、標準エラーに `failed to initialize in-process app-server client: Operation not permitted (os error 1)` が記録された。
+
+その後、利用者がログイン済みの通常のMacターミナルで `cargo test --test cli codex_smoke -- --ignored --exact` を実行し、63.97秒で1件合格した。テストの合格条件から、1試行でCOMPLETEDに到達し、セッションIDを取得し、必須7ゲートを通過したことを確認できる。前回の初期化エラーは通常のターミナルでは再現しなかった。成功時の個別イベント、usageの数値、ゲートごとの出力は利用者提供ログに含まれていない。実Codexによる複数試行の修正ループは未検証。
+
+## 未実装・制約
+
+独立CI、複数ワーカー、外部キュー、改ざん耐性のある証跡、電源断時の永続性保証、自動マージ、ログのローテーション、Windows対応は未実装。FactoryのCargo.lockは生成済み。
+
+## 再検証の記録
+
+依存取得後にオフラインで実行。初回のFactory BDDはテスト用の空のsrcディレクトリがファイルコピーに含まれず、全12件が失敗した。サンプルと同様に初期のsrc/lib.rsを用意し、失敗時の診断に状態理由を追加した。業務ルールと合格条件は変更していない。ログ中のCancelledとそれに続くエラーはCLI統合テストで意図的に発生させた子プロセスの出力。
+
+デモではビルドキャッシュを再利用するため、プロジェクト直下で次のように実行した。
+
+```sh
+CARGO_NET_OFFLINE=true ./scripts/check.sh
+CARGO_NET_OFFLINE=true CARGO_TARGET_DIR="$PWD/target" ./scripts/demo.sh
+```
+
+[最終デモのレポート](demo-report.json)では初回の単体テストが−1（期待値5）、BDDが−7（期待値3）で失敗し、いずれも終了コード101。修正依頼のfailures配列がこの2件の記録と一致することを確認した。2回目は成果物のSHA-256が変わり、全7ゲートの終了コードが0となった。CLIのstatus出力と保存レポートのJSONも一致した。
+
+## Step 2　2026-12-29
+
+- Python 標準ライブラリで仕様生成、版管理、承認、14 工程、Behavior Diff と日本語 UI を追加した。Rust には既存ゲートを実装なしで実行する inspect を追加した。
+- scripts/check.sh に合格。Cucumber は既存 12 件と追加 16 件の合計 28 シナリオ、80 ステップ。Rust 単体 4 件、CLI 回帰 1 件にも合格。scripts/demo.sh は初回 unit と bdd が 101、2 回目は 7 ゲートすべて 0。
+- Fake による通し試験で生成シナリオの Red、実装の失敗と修正、独立評価、統合ゲート、追加 S1・未検証なしを確認。tests/role_sessions.py は CLI スタブで役割分離、条件付き審査、Refactor と White の停止・再開を確認した。
+- UI の tests/console.cjs は jsdom、メモリ上の HTTP ハンドラー、実 Rust CLI を使用。起動中に承認ハッシュの形式を変更した旧版の試験では REVISION で停止した。引き続き保存形式を変更する場合は版移行を考慮する。HTTP のタイムアウト追加に合わせテスト用接続にも settimeout を追加した。最終版で再実行し、権限、エラー表示、却下・修正要求、承認、実装、統合検証まで合格した。[検証ログ](step2-verification.log) を参照。
+- 当初は実ブラウザ、待受ソケット、実 Codex の全工程と既存の有料 smoke が未検証だった。実行環境では loopback bind が PermissionError、Chrome 単体起動が終了コード 134、Playwright の取得がネットワーク制限で失敗した。下記の再検証で確認した。既存の smoke は cargo test の ignore 指定を維持した。
+- 残る制約と次工程は [Step 3 引き継ぎ](step3.md) を参照。人間の本人性と同一 OS ユーザーからの改ざん防止、正本と生成コードの強制隔離、意味的網羅、任意形式のテスト出力、障害時の途中試行の重複防止は保証しない。
+
+## Step 2 実ブラウザ・実 Codex 再検証　2026-12-29
+
+利用者が導入した Playwright 1.66.1（Node.js 26.4.0）と Chromium、ログイン済み Codex CLI 0.180.0 を確認した。このチャットの通常の実行権限では Chromium の Mach ポート登録と子 Codex の app-server 初期化が拒否された。サンドボックス外での実行許可を得て再検証した結果、以下の各試験が合格した。Factory のコードと実行設定は変更していない。
+
+| 試験 | 結果 |
+|---|---|
+| `tests/browser.cjs` | Chromium と localhost HTTP で閲覧権限、入力エラー、却下、修正要求、3工程の承認、Fake の2試行、統合検証に合格 |
+| `scripts/check.sh` | Rust 単体4件、Cucumber 28シナリオ・80ステップ、CLI回帰、型検査、Clippy、整形チェックに合格 |
+| `scripts/demo.sh` | 初回 unit・bdd が101、2回目の全7ゲートが0で合格 |
+| 実 Codex Step 2 | README の「負数とゼロを含む整数を加算したい」で全14工程を153.85秒で完了。生成13シナリオと既存1シナリオ、全7統合ゲートに合格 |
+| `codex_smoke` | 16.05秒で合格。1試行でCOMPLETED、セッションID取得を確認 |
+
+実 Codex Step 2 の最初の要求（負数同士、異符号、ゼロ、境界値を明示）では Planner・QA・Architect が応答した後、仕様の対応漏れを `rules 未対応` として検知し、承認前に停止した。README の要求を使った別プロジェクトで再試験し、仕様検査に合格した。Red は14シナリオが失敗し、実装と Refactor はそれぞれ独立した Codex セッションの1試行で全7ゲートに合格した。Reviewer と Adversarial Tester は両者とも合格を報告し、推測・残存リスクに対する追加の Behavior Review を経て、統合検証では14シナリオ・28ステップに合格した。試験専用プロジェクトの5レビューは HTTP API から自動承認した。生成13シナリオの未検証欄は空だった。
+
+実行記録は [step2-verification.log](step2-verification.log)、通し試験の詳細は [project.json](../.factory/verification-live-20261229-124601/.factory/projects/live/project.json)、初回停止時は [draft.log](../.factory/verification-live-20261229-124429/draft.log) を参照。実 Codex の複数試行による修正ループ、および Architecture・Harness の条件付きレビューは引き続き未検証。jsdom と役割スタブの試験は今回再実行していない。
+
+## Step 2.5　統合品質検証　2026-12-29
+
+**Step 3 へ移行可。** 2026-12-29 に実行許可を得てサンドボックス外で再検証し、保留していた2件が合格した。以下の表は初回検証の記録。[試験ログ](step2.5-verification.log) と [引き継ぎ条件](step3.md) を参照。
+
+|区分|結果と証拠|
+|---|---|
+|成功|scripts/preflight.py、scripts/check.sh。Rust 単体4件、Cucumber 38シナリオ・110ステップ、CLIの排他・強制終了・再開・キャンセルが合格。通常スイートの有料試験は ignore。|
+|成功|scripts/demo.sh の [実行記録](../.factory/demo-1798538144-35453/report.json) で初回 unit・bdd が101、修正後7ゲートが0。モックでは2回修正後の成功、上限停止、タイムアウト、保護ファイル変更、通信・利用制限による停止を確認。|
+|成功|tests/http_flow.py でメモリ上の HTTP、閲覧権限、決裁の再利用拒否、Fake の修正、試行と成果物の対応、履歴欠落時の失効を確認。tests/role_sessions.py は外部 CLI スタブで Architecture・Harness・Behavior、独立評価、再開を確認。|
+|成功|旧実 Codex の保存版を再検査し13件を照合。メモリ上の複製でゲート欠落、ステップ成功行破損、承認失効、実行 ID 不一致、失敗ゲート、承認欠落の全件が REVISION。今回の実 Codex 成功件数には含めない。|
+|失敗後に修正|追加の初回37件中5件が失敗。起動不能と権限拒否が FAILED、ゲート欠落、BDD 証拠不足、工程飛び越しで停止しない問題を修正。別途、タイムアウト時の部分出力を Red と誤認したため、非ゼロ終了を必須化。事前検査の旧12件固定も更新。|
+|実行不能|serve は loopback bind、Playwright は Chromium の Mach ポート登録、実 Codex は app-server 初期化で権限拒否。実 Smoke の成功アサーションは修正前後とも失敗。Factory の状態は FAILED から BLOCKED に変化。サンドボックス外の実行申請は環境ポリシーで拒否。jsdom は未導入、npm のキャッシュなし、名前解決不能。|
+|未実施|通常端末での現行版の通し試験、実 Codex の全役割・複数回修正と実サービスでの制限誘発。利用枠を考慮し後者の異常系にはスタブを使用。|
+
+### サンドボックス外での再検証と残存リスク
+
+- Playwright は Chromium と localhost の実 HTTP で起動し、承認操作、Fake の初回失敗と修正、2試行目の完了、統合7ゲート、S1 の検証を確認した。終了コード0。
+- 実 Codex Smoke Test は99.64秒で1件合格。Rust から非対話で起動し、1試行で COMPLETED とセッション ID 取得を確認した。終了コード0。
+- 今回は上記2件のみ実行した。許可済みのローカルプロセスで起動できたため、前回の権限エラーによる保留を解除した。利用者のターミナルでの手動起動、jsdom、実 Codex の複数回修正は今回の対象外。
+
+Cucumber の出力書式、ローカルの信頼境界、意味的網羅と中断直後の重複実行の制約は残る。未知の権限エラーやサービス障害の分類には標準エラーとイベントの調査が必要。BLOCKED は工程停止を示し、原因には環境不備、証拠不足、ポリシー違反を含む。ゲートの not executed は未実施、spawn エラーは実行不能。ログに認証キーや未精査の実プロンプトを転載しない。
