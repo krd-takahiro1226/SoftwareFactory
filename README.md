@@ -1,4 +1,6 @@
-# Verification-Driven Software Factory — Step 2
+# Verification-Driven Software Factory — Step 2.6
+
+通常開発は [develop の利用手順](docs/develop.md) から開始してください。以下の Step 1 と Step 2 のデモは開発者向けです。
 
 Rust 製の Step 1 CLI と Python 標準ライブラリの Step 2 レビューコンソールです。作業コピーに対して実装を依頼し、別の検証用コピーで承認済みテストと品質ゲートを実行します。完了条件は必須ゲートすべての合格です。
 

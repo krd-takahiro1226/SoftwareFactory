@@ -81,3 +81,7 @@ Feature: Only verified work can be delivered
     When the installed CLI uses the same run and review names in both
     Then evidence and knowledge stay local and only reviewed knowledge is shared
     And incompatible versions and paths escaping the project are rejected
+
+  Scenario: Unified development binds human review to tested delivery
+    Given a workflow case unified
+    Then the workflow enforces reviewed-delivery

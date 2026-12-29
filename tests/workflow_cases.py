@@ -16,6 +16,10 @@ def fails(fn):
 
 
 def run(path, case):
+    if case == "unified":
+        import unified
+        unified.run(path.parent)
+        return "reviewed-delivery"
     config = e.read(Path("tasks/add.json"))
     e.create(path, "符号付き加算", config, "fake")
     state = e.read(path)

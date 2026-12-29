@@ -16,7 +16,7 @@ CONFIG = Path("factory.json")
 STATE = Path(".factory")
 COMMON = Path.home() / ".software-factory"
 GLOBAL = COMMON / "knowledge"
-RESERVED = {"projects", "index", "promotions"}
+RESERVED = {"projects", "index", "promotions", "development"}
 
 
 def git(*args):
@@ -230,6 +230,13 @@ def execute():
     parser = argparse.ArgumentParser(prog="factory --project")
     parser.add_argument("root", type=Path)
     commands = parser.add_subparsers(dest="op", required=True)
+    dev = commands.add_parser("develop", help="通常開発。要求を省略すると状況表示")
+    action = dev.add_mutually_exclusive_group()
+    action.add_argument("request", nargs="?")
+    action.add_argument("--resume", action="store_true")
+    action.add_argument("--pause", action="store_true")
+    action.add_argument("--revise", metavar="COMMENT")
+    dev.add_argument("--split", action="store_true")
     for name in ("new", "init"):
         commands.add_parser(name)
     for name in ("run", "inspect", "status", "cancel"):
@@ -278,6 +285,14 @@ def execute():
         with identity.open("x") as file:
             file.write(cfg["project"])
     require(identity.read_text() == cfg["project"], "状態の案件ID不一致")
+    if args.op == "develop":
+        import develop
+        e.BIN = Path(binary)
+        if not (args.request or args.revise or args.pause or args.resume):
+            require(develop.STATE.exists(), "開発要求を指定してください")
+            return develop.show(e.read(develop.STATE))
+        with e.lock():
+            return develop.main(args, cfg)
     if args.op in ("search", "promote"):
         return knowledge(args, cfg)
     if args.op in workflow_ops:

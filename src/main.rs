@@ -11,7 +11,8 @@ fn main() -> Result<()> {
     match args.as_slice() {
         [op] if op == "--version" => println!("factory {}", env!("CARGO_PKG_VERSION")),
         [op] if op == "--help" => println!(
-            "factory --project GIT_ROOT new|init|run|inspect|status|cancel|draft|serve|resume|search|promote
+            "factory --project GIT_ROOT new|init|develop|search|promote
+Developer tools: run|inspect|status|cancel|draft|serve|resume
 See factory --project --help"
         ),
         [op, id] if op == "status" => {
@@ -33,6 +34,7 @@ See factory --project --help"
             );
         }
         [op, id, path, mode] if op == "run" => {
+            eprintln!("Step 1 engine only. This result does not certify normal delivery.");
             let runner: &dyn agent::Runner = match mode.as_str() {
                 "fake" => &agent::Fake,
                 "codex" => &agent::Codex,
@@ -62,6 +64,7 @@ fn project(args: &[String]) -> Result<()> {
     let bundle = tempfile::tempdir()?;
     for (name, content) in [
         ("project.py", include_str!("../workflow/project.py")),
+        ("develop.py", include_str!("../workflow/develop.py")),
         ("factory.py", include_str!("../workflow/factory.py")),
         ("engine.py", include_str!("../workflow/engine.py")),
         ("spec.py", include_str!("../workflow/spec.py")),
