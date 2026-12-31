@@ -215,3 +215,216 @@ def metrics(state, category="application", base=Path(".factory"), prices=None):
             for g in state.get("integration", [])
         ],
     )
+
+
+# Durable lifecycle; the graph SQLite database can be rebuilt independently.
+LEDGER = Path(".factory/learning.json")
+TRANSITIONS = {
+    "PROPOSED": {"REVIEW_REQUIRED"},
+    "REVIEW_REQUIRED": {"APPROVED", "REJECTED", "SUPERSEDED"},
+    "APPROVED": {"APPLIED", "REVOKED", "SUPERSEDED"},
+    "APPLIED": {"APPLIED", "EVALUATED", "REVOKED", "SUPERSEDED"},
+    "EVALUATED": {"APPLIED", "REVOKED", "SUPERSEDED"},
+    "REJECTED": set(),
+    "REVOKED": set(),
+    "SUPERSEDED": set(),
+}
+
+
+def ledger():
+    if not LEDGER.exists():
+        return dict(schema=1, items={})
+    data = e.read(LEDGER)
+    require(data["schema"] == 1, "学習台帳の形式不正")
+    return data
+
+
+def append_transition(row, status, actor, evidence):
+    require(status in TRANSITIONS[row["status"]], "学習状態遷移不正")
+    row["status"] = status
+    row["events"].append(
+        dict(status=status, actor=actor, evidence=evidence, time=e.time.time())
+    )
+
+
+def ingest(candidates, origin):
+    data = ledger()
+    for item in candidates:
+        proposal = {
+            k: item[k] for k in ("topic", "kind", "action", "sources", "separateChange")
+        }
+        key = digest(
+            [
+                proposal["topic"],
+                proposal["kind"],
+                proposal["action"],
+                e.governance.VERSION,
+                e.governance.FINGERPRINT,
+            ]
+        )[:24]
+        if key in data["items"]:
+            row = data["items"][key]
+            row["sources"] = sorted(set(row["sources"]) | set(proposal["sources"]))
+            continue
+        row = dict(
+            id=key,
+            proposal=proposal,
+            policy=e.governance.VERSION,
+            policyFingerprint=e.governance.FINGERPRINT,
+            status="PROPOSED",
+            sources=proposal["sources"],
+            events=[
+                dict(
+                    status="PROPOSED",
+                    actor="factory",
+                    evidence=origin,
+                    time=e.time.time(),
+                )
+            ],
+        )
+        append_transition(row, "REVIEW_REQUIRED", "factory", origin)
+        data["items"][key] = row
+    LEDGER.parent.mkdir(exist_ok=True)
+    e.write(LEDGER, data)
+    return data
+
+
+def conflict(data, row):
+    return [
+        other["id"]
+        for other in data["items"].values()
+        if other["id"] != row["id"]
+        and other["status"] in ("APPROVED", "APPLIED", "EVALUATED")
+        and other["proposal"]["topic"].strip().casefold()
+        == row["proposal"]["topic"].strip().casefold()
+        and other["proposal"]["action"] != row["proposal"]["action"]
+    ]
+
+
+def target(row):
+    return digest(
+        [
+            row["id"],
+            row["proposal"],
+            row["policy"],
+            row.get("policyFingerprint"),
+            row["status"],
+            row["events"],
+        ]
+    )
+
+
+def report_evidence(run, completed=True):
+    require(re.fullmatch(r"[A-Za-z0-9_-]+", run), "実行ID不正")
+    report = e.read(Path(".factory") / run / "report.json")
+    require(
+        report["attempts"] and (not completed or report["state"] == "COMPLETED"),
+        "実測完了証拠不足",
+    )
+    last = report["attempts"][-1]["gates"]
+    require(last and (not completed or all(e.passed(g) for g in last)), "独立検証不合格")
+    return dict(
+        run=run,
+        candidate=last[0]["hash"],
+        attempts=len(report["attempts"]),
+        failures=sum(not e.passed(g) for a in report["attempts"] for g in a["gates"]),
+        gates=[g["result"]["command"] for g in last],
+        evidenceHash=digest(report),
+    )
+
+
+def decision(key, expected, action, actor, reviewer, comment="", run=None):
+    require(actor == "human" and reviewer.strip(), "人間の学習レビューが必要")
+    data = ledger()
+    row = data["items"][key]
+    require(
+        row["policy"] == e.governance.VERSION
+        and row.get("policyFingerprint") == e.governance.FINGERPRINT
+        and target(row) == expected,
+        "学習レビュー対象失効",
+    )
+    require(
+        action
+        in ("APPROVED", "REJECTED", "REVOKED", "SUPERSEDED", "APPLIED", "EVALUATED"),
+        "決裁不正",
+    )
+    evidence = dict(reviewer=reviewer, comment=comment, proposal=expected)
+    if action == "APPROVED":
+        require(not conflict(data, row), "競合する承認済み改善案の取り消しが必要")
+    if action in ("APPLIED", "EVALUATED"):
+        require(run and comment.strip(), "別変更の実行証拠と判断理由が必要")
+        evidence["measurement"] = report_evidence(run)
+        if action == "APPLIED":
+            # For control changes the user must point to a completed and
+            # revalidated normal delivery. No learning writer modifies policy.
+            import develop
+
+            state = e.read(develop.STATE)
+            cfg = e.read(develop.project.CONFIG)
+            require(
+                develop.checked_view(state, cfg)["status"] == "COMPLETED"
+                and state["candidateHash"] == evidence["measurement"]["candidate"],
+                "別変更の正式な完了証拠不足",
+            )
+        if action == "EVALUATED":
+            previous = [
+                event["evidence"]
+                for event in row["events"]
+                if event["status"] == "APPLIED"
+            ]
+            require(
+                previous
+                and all(
+                    item.get("measurement", {}).get("run") != run
+                    and item.get("run") != run
+                    for item in previous
+                ),
+                "独立した追加評価が必要",
+            )
+            before = previous[-1].get("measurement") or report_evidence(
+                previous[-1]["run"], completed=False
+            )
+            evidence["comparison"] = dict(
+                before=before,
+                after=evidence["measurement"],
+                sameGates=before["gates"] == evidence["measurement"]["gates"],
+            )
+            evidence["effect"] = "unconfirmed"
+    append_transition(row, action, reviewer, evidence)
+    e.write(LEDGER, data)
+    return row
+
+
+def active_skills():
+    return [
+        dict(
+            id=row["id"],
+            text=row["proposal"]["action"],
+            source="reviewed-learning-advice",
+        )
+        for row in ledger()["items"].values()
+        if row["policy"] == e.governance.VERSION
+        and row.get("policyFingerprint") == e.governance.FINGERPRINT
+        and row["status"] in ("APPROVED", "APPLIED", "EVALUATED")
+        and row["proposal"]["kind"] == "Skill"
+    ]
+
+
+def record_supply(ids, run, packet, session):
+    if not ids or not session:
+        return
+    data = ledger()
+    for key in ids:
+        row = data["items"][key]
+        require(
+            row["proposal"]["kind"] == "Skill"
+            and row["status"] in ("APPROVED", "APPLIED", "EVALUATED"),
+            "失効した学習提案",
+        )
+        append_transition(
+            row,
+            "APPLIED",
+            "factory",
+            dict(run=run, packet=digest(packet), session=session, effect="unconfirmed"),
+        )
+    e.write(LEDGER, data)

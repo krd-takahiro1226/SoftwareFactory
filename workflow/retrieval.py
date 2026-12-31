@@ -159,6 +159,50 @@ def search(store, tool, q, mode="hybrid", limit=30):
     return results
 
 
+def cli(args):
+    db, *rest = args
+    if rest[:1] != ["--meter"]:
+        tool, q = rest
+        store = Store(db, True)
+        try:
+            print(json.dumps(search(store, tool, q), ensure_ascii=False))
+        finally:
+            store.db.close()
+        return
+    _, meter, tool, q = rest
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import budget
+
+    config = json.loads(Path(meter).read_text())
+    budget.PATH = Path(config["path"])
+    state, settings = config["state"], config["settings"]
+    ticket = budget.reserve(state, settings, {"jit_calls": 1})
+    evidence = dict(tool=tool, query=q, commit=config["commit"])
+    charge = {"jit_chars": 0}
+    store = Store(db, True)
+    try:
+        rows = search(store, tool, q)
+        output = json.dumps(rows, ensure_ascii=False)
+        evidence["results"] = [{"id": r["id"], "reason": r["reason"]} for r in rows]
+        charge["jit_chars"] = len(output)
+        if ticket is not None:
+            with budget.lock():
+                permitted = len(output) <= budget.available(
+                    state, settings, "jit_chars"
+                )
+                if not permitted:
+                    evidence["error"] = "BLOCKED: JIT取得量上限"
+                budget.settle_locked(ticket, charge, evidence)
+                ticket = None
+            budget.require(permitted, "BLOCKED: JIT取得量上限")
+        print(output)
+    except Exception as error:
+        evidence["error"] = str(error)
+        raise
+    finally:
+        store.db.close()
+        budget.settle(ticket, charge, evidence)
+
+
 if __name__ == "__main__":
-    db, tool, q = sys.argv[1:]
-    print(json.dumps(search(Store(db, True), tool, q), ensure_ascii=False))
+    cli(sys.argv[1:])

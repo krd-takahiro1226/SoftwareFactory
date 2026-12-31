@@ -1,6 +1,8 @@
-# Verification-Driven Software Factory — Step 3
+# Verification-Driven Software Factory — Step 3.1
 
 [Context Engine・Learning Engineの利用手順、構成図、機能一覧、Evalと未検証事項](docs/context.md)。検索と学習にはPython標準のSQLite FTS5を使用します。
+
+[Step 3.1 安定化・移行・保証範囲](docs/step3.1.md) を参照してください。
 
 通常開発は [develop の利用手順](docs/develop.md) から開始してください。以下の Step 1 と Step 2 のデモは開発者向けです。
 

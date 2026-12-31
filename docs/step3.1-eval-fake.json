@@ -1,0 +1,412 @@
+[
+  {
+    "mode": "legacy-2.6",
+    "runner": "fake",
+    "recall": 0.75,
+    "impact": 0.0,
+    "success": 1,
+    "seconds": 1.8902760420460254,
+    "contextChars": 274,
+    "conditions": {
+      "startCommit": "8dae429857088d539939eb5c5f2ce9ee770aac97",
+      "source": "187895dbf1675a2a0d8b9245047b284db79db596e41287b531be1d46215142ce",
+      "approved": "af8c654887e0cdce308b9551aceeb4b031e406e37fefec63aaf39c90f6425eee",
+      "request": "Implement signed i32 addition for sums fitting i32. Only change src/lib.rs.",
+      "task": {
+        "id": "T1",
+        "scenarios": [
+          "A1"
+        ]
+      },
+      "gates": [
+        {
+          "name": "unit",
+          "command": [
+            "python3",
+            "check.py"
+          ]
+        }
+      ],
+      "model": null,
+      "effort": null,
+      "limits": {
+        "max_attempts": 2,
+        "total_secs": 420,
+        "timeout_secs": 180
+      },
+      "runner": "fake",
+      "retryModel": null,
+      "budgets": {},
+      "policy": "9144041b10997fac8ec43401768ee2a8e89f3583254f43ffbe875e61b0cf5b5c"
+    },
+    "conditionsHash": "61db0bda9b1b67f7464b12bd3176876f28d696d236157f6a2c56ebe8795f1ed9",
+    "jitAvailable": false,
+    "category": "factory",
+    "status": "COMPLETED",
+    "agents": 2,
+    "repairs": 1,
+    "human": 0,
+    "events": [
+      {
+        "role": "Developer",
+        "mode": "fake",
+        "model": null,
+        "effort": null,
+        "retry": 0,
+        "usage": null,
+        "elapsed_ms": 0,
+        "failed": [
+          "unit"
+        ],
+        "usd": null
+      },
+      {
+        "role": "Developer",
+        "mode": "fake",
+        "model": null,
+        "effort": null,
+        "retry": 1,
+        "usage": null,
+        "elapsed_ms": 0,
+        "failed": [],
+        "usd": null
+      }
+    ],
+    "verified": 0,
+    "integration": [],
+    "regression": 1,
+    "mutation": 1,
+    "verificationStudy": {
+      "baselineMutationDetected": 0,
+      "strengthenedMutationDetected": 1
+    }
+  },
+  {
+    "mode": "minimal",
+    "runner": "fake",
+    "recall": 0.75,
+    "impact": 0.0,
+    "success": 1,
+    "seconds": 1.3650276251137257,
+    "contextChars": 1952,
+    "conditions": {
+      "startCommit": "8dae429857088d539939eb5c5f2ce9ee770aac97",
+      "source": "187895dbf1675a2a0d8b9245047b284db79db596e41287b531be1d46215142ce",
+      "approved": "af8c654887e0cdce308b9551aceeb4b031e406e37fefec63aaf39c90f6425eee",
+      "request": "Implement signed i32 addition for sums fitting i32. Only change src/lib.rs.",
+      "task": {
+        "id": "T1",
+        "scenarios": [
+          "A1"
+        ]
+      },
+      "gates": [
+        {
+          "name": "unit",
+          "command": [
+            "python3",
+            "check.py"
+          ]
+        }
+      ],
+      "model": null,
+      "effort": null,
+      "limits": {
+        "max_attempts": 2,
+        "total_secs": 420,
+        "timeout_secs": 180
+      },
+      "runner": "fake",
+      "retryModel": null,
+      "budgets": {},
+      "policy": "9144041b10997fac8ec43401768ee2a8e89f3583254f43ffbe875e61b0cf5b5c"
+    },
+    "conditionsHash": "61db0bda9b1b67f7464b12bd3176876f28d696d236157f6a2c56ebe8795f1ed9",
+    "jitAvailable": true,
+    "category": "factory",
+    "status": "COMPLETED",
+    "agents": 2,
+    "repairs": 1,
+    "human": 0,
+    "events": [
+      {
+        "role": "Developer",
+        "mode": "fake",
+        "model": null,
+        "effort": null,
+        "retry": 0,
+        "usage": null,
+        "elapsed_ms": 0,
+        "failed": [
+          "unit"
+        ],
+        "usd": null
+      },
+      {
+        "role": "Developer",
+        "mode": "fake",
+        "model": null,
+        "effort": null,
+        "retry": 1,
+        "usage": null,
+        "elapsed_ms": 1,
+        "failed": [],
+        "usd": null
+      }
+    ],
+    "verified": 0,
+    "integration": [],
+    "regression": 1,
+    "mutation": 1,
+    "verificationStudy": {
+      "baselineMutationDetected": 0,
+      "strengthenedMutationDetected": 1
+    }
+  },
+  {
+    "mode": "files",
+    "runner": "fake",
+    "recall": 1.0,
+    "impact": 0.0,
+    "success": 1,
+    "seconds": 1.276439000153914,
+    "contextChars": 2122,
+    "conditions": {
+      "startCommit": "8dae429857088d539939eb5c5f2ce9ee770aac97",
+      "source": "187895dbf1675a2a0d8b9245047b284db79db596e41287b531be1d46215142ce",
+      "approved": "af8c654887e0cdce308b9551aceeb4b031e406e37fefec63aaf39c90f6425eee",
+      "request": "Implement signed i32 addition for sums fitting i32. Only change src/lib.rs.",
+      "task": {
+        "id": "T1",
+        "scenarios": [
+          "A1"
+        ]
+      },
+      "gates": [
+        {
+          "name": "unit",
+          "command": [
+            "python3",
+            "check.py"
+          ]
+        }
+      ],
+      "model": null,
+      "effort": null,
+      "limits": {
+        "max_attempts": 2,
+        "total_secs": 420,
+        "timeout_secs": 180
+      },
+      "runner": "fake",
+      "retryModel": null,
+      "budgets": {},
+      "policy": "9144041b10997fac8ec43401768ee2a8e89f3583254f43ffbe875e61b0cf5b5c"
+    },
+    "conditionsHash": "61db0bda9b1b67f7464b12bd3176876f28d696d236157f6a2c56ebe8795f1ed9",
+    "jitAvailable": true,
+    "category": "factory",
+    "status": "COMPLETED",
+    "agents": 2,
+    "repairs": 1,
+    "human": 0,
+    "events": [
+      {
+        "role": "Developer",
+        "mode": "fake",
+        "model": null,
+        "effort": null,
+        "retry": 0,
+        "usage": null,
+        "elapsed_ms": 0,
+        "failed": [
+          "unit"
+        ],
+        "usd": null
+      },
+      {
+        "role": "Developer",
+        "mode": "fake",
+        "model": null,
+        "effort": null,
+        "retry": 1,
+        "usage": null,
+        "elapsed_ms": 0,
+        "failed": [],
+        "usd": null
+      }
+    ],
+    "verified": 0,
+    "integration": [],
+    "regression": 1,
+    "mutation": 1,
+    "verificationStudy": {
+      "baselineMutationDetected": 0,
+      "strengthenedMutationDetected": 1
+    }
+  },
+  {
+    "mode": "hybrid",
+    "runner": "fake",
+    "recall": 1.0,
+    "impact": 1.0,
+    "success": 1,
+    "seconds": 1.2939238329418004,
+    "contextChars": 3725,
+    "conditions": {
+      "startCommit": "8dae429857088d539939eb5c5f2ce9ee770aac97",
+      "source": "187895dbf1675a2a0d8b9245047b284db79db596e41287b531be1d46215142ce",
+      "approved": "af8c654887e0cdce308b9551aceeb4b031e406e37fefec63aaf39c90f6425eee",
+      "request": "Implement signed i32 addition for sums fitting i32. Only change src/lib.rs.",
+      "task": {
+        "id": "T1",
+        "scenarios": [
+          "A1"
+        ]
+      },
+      "gates": [
+        {
+          "name": "unit",
+          "command": [
+            "python3",
+            "check.py"
+          ]
+        }
+      ],
+      "model": null,
+      "effort": null,
+      "limits": {
+        "max_attempts": 2,
+        "total_secs": 420,
+        "timeout_secs": 180
+      },
+      "runner": "fake",
+      "retryModel": null,
+      "budgets": {},
+      "policy": "9144041b10997fac8ec43401768ee2a8e89f3583254f43ffbe875e61b0cf5b5c"
+    },
+    "conditionsHash": "61db0bda9b1b67f7464b12bd3176876f28d696d236157f6a2c56ebe8795f1ed9",
+    "jitAvailable": true,
+    "category": "factory",
+    "status": "COMPLETED",
+    "agents": 2,
+    "repairs": 1,
+    "human": 0,
+    "events": [
+      {
+        "role": "Developer",
+        "mode": "fake",
+        "model": null,
+        "effort": null,
+        "retry": 0,
+        "usage": null,
+        "elapsed_ms": 0,
+        "failed": [
+          "unit"
+        ],
+        "usd": null
+      },
+      {
+        "role": "Developer",
+        "mode": "fake",
+        "model": null,
+        "effort": null,
+        "retry": 1,
+        "usage": null,
+        "elapsed_ms": 0,
+        "failed": [],
+        "usd": null
+      }
+    ],
+    "verified": 0,
+    "integration": [],
+    "regression": 1,
+    "mutation": 1,
+    "verificationStudy": {
+      "baselineMutationDetected": 0,
+      "strengthenedMutationDetected": 1
+    }
+  },
+  {
+    "mode": "vector",
+    "runner": "fake",
+    "recall": 1.0,
+    "impact": 1.0,
+    "success": 1,
+    "seconds": 1.255114708095789,
+    "contextChars": 3725,
+    "conditions": {
+      "startCommit": "8dae429857088d539939eb5c5f2ce9ee770aac97",
+      "source": "187895dbf1675a2a0d8b9245047b284db79db596e41287b531be1d46215142ce",
+      "approved": "af8c654887e0cdce308b9551aceeb4b031e406e37fefec63aaf39c90f6425eee",
+      "request": "Implement signed i32 addition for sums fitting i32. Only change src/lib.rs.",
+      "task": {
+        "id": "T1",
+        "scenarios": [
+          "A1"
+        ]
+      },
+      "gates": [
+        {
+          "name": "unit",
+          "command": [
+            "python3",
+            "check.py"
+          ]
+        }
+      ],
+      "model": null,
+      "effort": null,
+      "limits": {
+        "max_attempts": 2,
+        "total_secs": 420,
+        "timeout_secs": 180
+      },
+      "runner": "fake",
+      "retryModel": null,
+      "budgets": {},
+      "policy": "9144041b10997fac8ec43401768ee2a8e89f3583254f43ffbe875e61b0cf5b5c"
+    },
+    "conditionsHash": "61db0bda9b1b67f7464b12bd3176876f28d696d236157f6a2c56ebe8795f1ed9",
+    "jitAvailable": true,
+    "category": "factory",
+    "status": "COMPLETED",
+    "agents": 2,
+    "repairs": 1,
+    "human": 0,
+    "events": [
+      {
+        "role": "Developer",
+        "mode": "fake",
+        "model": null,
+        "effort": null,
+        "retry": 0,
+        "usage": null,
+        "elapsed_ms": 0,
+        "failed": [
+          "unit"
+        ],
+        "usd": null
+      },
+      {
+        "role": "Developer",
+        "mode": "fake",
+        "model": null,
+        "effort": null,
+        "retry": 1,
+        "usage": null,
+        "elapsed_ms": 1,
+        "failed": [],
+        "usd": null
+      }
+    ],
+    "verified": 0,
+    "integration": [],
+    "regression": 1,
+    "mutation": 1,
+    "verificationStudy": {
+      "baselineMutationDetected": 0,
+      "strengthenedMutationDetected": 1
+    }
+  }
+]

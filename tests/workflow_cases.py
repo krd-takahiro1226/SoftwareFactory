@@ -1,9 +1,11 @@
 import sys, tempfile
 from copy import deepcopy
+from unittest.mock import patch
 from pathlib import Path
 
 sys.path.insert(0, "workflow")
 import engine as e
+import budget
 from spec import validate, ready, policy, reviews, diff
 
 
@@ -189,4 +191,19 @@ def run(path, case):
 
 
 with tempfile.TemporaryDirectory() as tmp:
-    print(run(Path(tmp) / "project.json", sys.argv[1]))
+    case = sys.argv[1]
+    if case in (
+        "context",
+        "inference",
+        "impact",
+        "learning",
+        "backfill",
+        "evaluation",
+        "unified",
+    ):
+        print(run(Path(tmp) / "project.json", case))
+    else:
+        # Fixtures use an external project.json while keeping the Factory
+        # checkout as cwd for sample input. Never debit that checkout's budget.
+        with patch.object(budget, "PATH", Path(tmp) / "budget.json"):
+            print(run(Path(tmp) / "project.json", case))

@@ -22,7 +22,7 @@ def rejected(fn):
 
 
 def accept(s):
-    s["approvals"].append(dict(phase=s["pending"].pop(0), seal=s["seal"]))
+    d.record_approval(s, s["pending"][0], "test")
     return True
 
 
@@ -88,14 +88,10 @@ def run(root, browser=False):
         Path("work/output").write_text("tampered")
         rejected(lambda: d.deliver(s, cfg))
         Path("work/output").write_text("verified")
-        with patch.object(e, "inspect", return_value=[]), patch.object(
-            d, "evidence", side_effect=ValueError
-        ):
+        # Direct delivery without approved test and candidate evidence must fail.
+        with patch.object(e, "inspect", return_value=[]), patch.object(d, "evidence"):
             rejected(lambda: d.deliver(s, cfg))
             assert not Path("app/output").exists()
-        with patch.object(e, "inspect", return_value=[]), patch.object(d, "evidence"):
-            d.deliver(s, cfg)
-            assert Path("app/output").read_text() == "verified"
     finally:
         os.chdir(old)
 
@@ -122,7 +118,9 @@ print('{"type":"turn.completed"}')
     ]
     with patch.dict(
         os.environ, PATH=str(stub.parent) + os.pathsep + os.environ["PATH"]
-    ), patch.object(e, "session", side_effect=replies):
+    ), patch.object(e, "session", side_effect=replies), patch.object(
+        d, "review", side_effect=accept
+    ):
         rejected(lambda: d.advance(s, cfg))
         assert not Path("app/index.html").exists()
         d.advance(s, cfg)

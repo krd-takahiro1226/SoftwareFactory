@@ -73,7 +73,7 @@ git -C "$p" status --short
 
 ```sh
 factory --project "$p" inspect baseline1
-factory --project "$p" run change1 codex
+factory --project "$p" run change1 codex --developer-only
 factory --project "$p" status change1
 # 実行中の停止は別端末で factory --project "$p" cancel change1
 ```
@@ -112,3 +112,5 @@ factory --project "$p" promote knowledge/decision.md prevention '空入力もテ
 ```
 
 元案件・コミット・パスを含む履歴は .factory/promotions に残ります。共通の ~/.software-factory/knowledge に書くのは種別、本文、根拠、承認者名、承認ハッシュです。承認者名は自己申告です。ゲートも同じ OS ユーザー権限で動くため、信頼できるコードと設定だけを使用してください。
+
+設定の更新・移行は [Step 3.1](step3.1.md) を参照してください。

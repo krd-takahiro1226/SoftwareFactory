@@ -50,7 +50,7 @@ Project Knowledge は案件で指定した Git の blob を検索時に取得す
 
 ## 通常開発
 
-project.py の develop → develop.py の仕様レビュー → 事後設計・QA → engine.inspect の Red → engine.run_task → 独立セッション → 必要時に統合レビュー → ディレクトリ反映 → engine.inspect の順。旧 Step 2 の手順は従来入口に限定する。状態の保護は同一 OS 利用者を信頼する。ダイアログや対話端末は本人認証ではなく、OS 自動操作やローカル状態の直接改変は防げない。CLI の検証スクリプトも同じ権限で実行される。反映中は外部編集を停止すること。
+project.py の develop → develop.py の仕様レビュー → 事後設計・QA → engine.inspect の Red → engine.run_task → 独立セッション → 必要時に統合レビュー → ディレクトリ反映 → engine.inspect の順。通常開発と旧Step 2は版付きのリスク判定を共有し、承認・証跡の形式に応じて検査する。通常開発のCLIとHTTPは同じ決裁処理へ接続する。詳細は [Step 3.1](step3.1.md)。状態の保護は同一 OS 利用者を信頼する。ダイアログや対話端末は本人認証ではなく、OS 自動操作やローカル状態の直接改変は防げない。CLI の検証スクリプトも同じ権限で実行される。反映中は外部編集を停止すること。
 
 ## Step 3 の境界
 

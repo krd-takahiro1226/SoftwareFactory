@@ -128,3 +128,7 @@ Factory26Watchlist の仕様 v1 を利用者が一括承認した。実 Codex �
 - scripts/demo.sh はCargoの名前解決に失敗した初回を中止し、キャッシュで再実行。unit と bdd が初回101、2回目は全7ゲートが0。
 - tests/browser.cjs で模擬承認から統合と改善案・グラフ探索まで、tests/unified.py で通常開発と追加検証を確認。Eval比較表はjsdomで5行を確認。tests/efficiency.py は両プロトコルのモデル切替・費用計算・ゲート保持に合格。テストの決裁とエージェントは模擬。
 - tests/role_sessions.py はスタブでDeveloperとRefactorからJIT検索を実行し、別セッション・条件付きレビュー・統合完了を確認。
+
+## Step 3.1（2026-12-31）
+
+[設計・運用準備・不変条件別結果](step3.1.md)。v0.2.0の設定診断・バックアップ・移行・ロールバック、ポリシー指紋、共通レビュー、必須ゲートの照合、永続利用量、Mandatory Context、学習台帳と条件統一Evalを確認。Factoryの同一OSユーザー信頼境界、現行アダプタの対象外、実モデル未検証の区分を明記した。[決定論的検証ログ](step3.1-verification.log)。

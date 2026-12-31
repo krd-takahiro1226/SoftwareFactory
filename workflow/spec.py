@@ -1,5 +1,6 @@
 """Versioned specification schema and pure workflow rules."""
 import hashlib, json, re
+import governance as governance
 
 PHASES = "要求整理 要件定義 受入仕様定義 アーキテクチャ設計 システム設計 詳細設計 タスク分解 Red Green Verification Refactor White 統合検証 リリース判定".split()
 SCHEMA = {
@@ -15,6 +16,7 @@ POLICY = {
     "business": "Behavior",
     "breaking_api": "Architecture",
     "architecture": "Architecture",
+    "db_schema": "Architecture",
     "high_risk": "Architecture",
     "tests": "Harness",
     "gates": "Harness",
@@ -145,22 +147,18 @@ def diff(old, new, verified=(), implicit=()):
 
 
 def policy(s, old, config, files):
-    flags = set(s["risks"])
-    if re.search(
-        r"認証|認可|決済|auth|payment|billing|送金|ログイン",
-        json.dumps(s, ensure_ascii=False),
-        re.I,
-    ):
-        flags.add("high_risk")
-    for key, pattern in {
-        "breaking_api": r"破壊的変更|breaking.api",
-        "architecture": r"重要なアーキテクチャ|重大な設計変更",
-        "permissions": r"権限.{0,6}(拡大|追加|昇格)",
-        "tests": r"テスト.{0,8}(弱体化|削除|無効)",
-        "gates": r"ゲート.{0,8}(緩和|削除|無効)",
-    }.items():
-        if re.search(pattern, s["request"], re.I):
-            flags.add(key)
+    flags = set(s["risks"]) | governance.risk_flags(
+        s["request"],
+        {
+            "content": [
+                s["prd"],
+                s["purpose"],
+                s["scope"],
+                *[r["text"] for r in s["requirements"]],
+                *[r["text"] for r in s["rules"]],
+            ]
+        },
+    )
     if old:
         prev = old["spec"]
         changes = diff(prev["scenarios"], s["scenarios"])
@@ -185,7 +183,7 @@ def policy(s, old, config, files):
 
 def reviews(flags, implicit=(), residual=()):
     queue = [(0, "Intent"), (1, "Intent"), (2, "Behavior")]
-    if {"architecture", "high_risk"}.intersection(flags):
+    if {"architecture", "db_schema", "high_risk"}.intersection(flags):
         queue.append((3, "Architecture"))
     if "breaking_api" in flags:
         queue.append((4, "Architecture"))

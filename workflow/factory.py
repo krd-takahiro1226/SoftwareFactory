@@ -18,10 +18,17 @@ def resume(path):
 
 
 def dispatch(payload, can_review):
+    if e.project_configuration is not None:
+        e.project_configuration()
     if not payload:
         data = {}
         for path in sorted(e.ROOT.glob("*/project.json")):
             state = e.read(path)
+            if "spec" not in state:
+                data[path.parent.name] = dict(
+                    state, spec={"prd": state["request"]}, readonly=True
+                )
+                continue
             if state["status"] != "REVISION" and not e.check(state):
                 with e.lock():
                     state = e.read(path)
@@ -30,9 +37,22 @@ def dispatch(payload, can_review):
             data[path.parent.name] = state
         current = Path(".factory/development/current.json")
         if current.exists():
+            import develop
+
             d = e.read(current)
+            cfg = e.read(develop.project.CONFIG)
+            d = develop.checked_view(d, cfg)
+            pending = None
+            try:
+                pending = develop.pending_review(d, cfg)
+            except (ValueError, KeyError, OSError):
+                pass
             data["通常開発"] = dict(
-                d, phase=0, spec=dict(d["spec"], prd=d["request"]), readonly=True
+                d,
+                phase=0,
+                spec=dict(d.get("spec", {}), prd=d["request"]),
+                readonly=True,
+                normalReview=pending,
             )
         result = Path(".factory/context/eval.json")
         return dict(
@@ -43,6 +63,22 @@ def dispatch(payload, can_review):
         )
     require(can_review, "閲覧専用です")
     require(set(payload) == {"project", "id", "status", "user", "comment"}, "入力不正")
+    if payload["project"] == "通常開発":
+        import develop
+
+        with e.lock():
+            state = e.read(develop.STATE)
+            cfg = e.read(develop.project.CONFIG)
+            develop.decide(
+                state,
+                cfg,
+                payload["id"],
+                payload["status"],
+                payload["user"],
+                payload["comment"],
+            )
+            e.write(develop.STATE, state)
+        return dict(ready=False, resumeRequired=True)
     path = project(payload["project"])
     with e.lock():
         state = e.read(path)

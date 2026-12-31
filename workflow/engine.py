@@ -1,5 +1,7 @@
 import json, hashlib, os, subprocess, tempfile, shutil, time, secrets, fcntl
 from pathlib import Path
+import governance as governance
+import budget
 from spec import (
     PHASES,
     validate,
@@ -13,6 +15,7 @@ from spec import (
 )
 
 project_task = None
+project_configuration = None
 ROOT = Path(".factory/projects")
 BIN = Path(__file__).resolve().parents[1] / "target/debug/factory"
 
@@ -88,6 +91,13 @@ def session(state, role, instruction, data, example):
         example=example,
         data=data,
     )
+    max_chars = settings.get("max_input_chars", 200000)
+    require(
+        type(max_chars) is int
+        and max_chars > 0
+        and len(json.dumps(prompt, ensure_ascii=False)) <= max_chars,
+        "BLOCKED: 必須役割入力が上限を超過",
+    )
     for n in range(policy.get("max_attempts", 1)):
         model = (policy.get("retry_model") if n else None) or policy.get("model")
         event = dict(
@@ -101,6 +111,23 @@ def session(state, role, instruction, data, example):
             usage=None,
         )
         state["history"].append(event)
+        seconds = (
+            min(900, int(budget.available(state, settings, "seconds")))
+            if "budgetKey" in state
+            else 900
+        )
+        require(seconds > 0, "BLOCKED: 累積実行時間")
+        reservation = budget.reserve(
+            state,
+            settings,
+            dict(
+                agents=1,
+                seconds=seconds,
+                evaluations=int(
+                    role in ("Reviewer", "Adversarial Tester", "Independent Reviewer")
+                ),
+            ),
+        )
         start = time.monotonic()
         try:
             if state["mode"] == "fake":
@@ -124,7 +151,7 @@ def session(state, role, instruction, data, example):
                     input=json.dumps(prompt, ensure_ascii=False),
                     capture_output=True,
                     text=True,
-                    timeout=900,
+                    timeout=seconds,
                     check=True,
                 )
                 events = [json.loads(line) for line in p.stdout.splitlines()]
@@ -154,6 +181,14 @@ def session(state, role, instruction, data, example):
                 raise
         finally:
             event["elapsed_ms"] = round((time.monotonic() - start) * 1000)
+            usage = (
+                dict(tokens=0, usd=0)
+                if state["mode"] == "fake"
+                else budget.measured(event["usage"], model, settings.get("prices", {}))
+            )
+            budget.settle(
+                reservation, dict(seconds=event["elapsed_ms"] / 1000, **usage)
+            )
 
 
 def generate(state, request, config, feedback):
@@ -242,6 +277,10 @@ def fingerprint(state):
         {
             k: state[k]
             for k in (
+                "policy",
+                "policyFingerprint",
+                "schemas",
+                "budgetKey",
                 "spec",
                 "config",
                 "files",
@@ -279,7 +318,10 @@ def invalidate(state):
 def check(state):
     try:
         ok = (
-            fingerprint(state) == state["hash"]
+            state.get("policy") == governance.VERSION
+            and state.get("policyFingerprint") == governance.FINGERPRINT
+            and state.get("schemas") == governance.SCHEMAS
+            and fingerprint(state) == state["hash"]
             and (project_task is None or project_task() == state["config"])
             and inputs(state["config"]) == state["files"]
             and (
@@ -287,7 +329,7 @@ def check(state):
                 or candidate_hash(state["candidate"]) == state["candidateHash"]
             )
         )
-    except (ValueError, OSError):
+    except (ValueError, OSError, KeyError):
         ok = False
     if not ok:
         if state["status"] != "REVISION":
@@ -299,6 +341,9 @@ def check(state):
         except (KeyError, ValueError, TypeError, IndexError, StopIteration):
             invalidate(state)
             return False
+    governance.legacy_gates(
+        state["config"], tree(state["config"]["source"]), state["mode"]
+    )
     validate(state["spec"])
     return True
 
@@ -330,8 +375,21 @@ def evidence(state, phase):
             state.get("evaluation"),
             state["diff"],
             state.get("candidateHash"),
+            state.get("actualRisk"),
         ]
     )
+
+
+def required_reviews(state):
+    residual = list(state.get("residual") or [])
+    if state.get("candidate"):
+        flags = governance.diff_flags(
+            tree(state["config"]["source"]), tree(state["candidate"])
+        )
+        state["actualRisk"] = sorted(flags)
+        if flags:
+            residual.append("成果物差分の人間確認")
+    return reviews(state["flags"], state.get("implicit"), residual)
 
 
 def approved_review(state, index):
@@ -353,9 +411,7 @@ def approved_review(state, index):
 
 
 def gate(state, phase):
-    for index, name in reviews(
-        state["flags"], state.get("implicit"), state.get("residual")
-    ):
+    for index, name in required_reviews(state):
         if index > phase:
             continue
         if approved_review(state, index):
@@ -420,11 +476,18 @@ def create(path, request, config, mode):
     base = None
     if previous:
         write(path.parent / ("v%d.json" % previous["version"]), previous)
-        if fingerprint(previous) == previous["hash"] and any(
-            e["phase"] == 2
-            and e["status"] == "APPROVED"
-            and e["version"] == previous["version"]
-            for e in previous["reviews"]
+        if (
+            "hash" in previous
+            and previous.get("policy") == governance.VERSION
+            and previous.get("policyFingerprint") == governance.FINGERPRINT
+            and previous.get("schemas") == governance.SCHEMAS
+            and fingerprint(previous) == previous["hash"]
+            and any(
+                e["phase"] == 2
+                and e["status"] == "APPROVED"
+                and e["version"] == previous["version"]
+                for e in previous["reviews"]
+            )
         ):
             base = {k: previous[k] for k in ("spec", "files", "config")}
         else:
@@ -432,6 +495,10 @@ def create(path, request, config, mode):
         if previous["status"] != "REVISION":
             invalidate(previous)
     state = dict(
+        policy=governance.VERSION,
+        policyFingerprint=governance.FINGERPRINT,
+        schemas=governance.SCHEMAS,
+        budgetKey=(previous or {}).get("budgetKey", digest([str(path), request])),
         version=previous["version"] + 1 if previous else 1,
         mode=mode,
         history=previous["history"] if previous else [],
@@ -443,14 +510,16 @@ def create(path, request, config, mode):
         phase=0,
         status="READY",
     )
-    require(
-        any(
-            g["name"] == "bdd" and g.get("required", True) and g.get("enabled", True)
-            for g in config["gates"]
-        ),
-        "必須 bdd が必要",
-    )
-    s = generate(state, request, config, [base, state["reviews"][-8:]])
+    state.update(status="DRAFTING", request=request)
+    write(path, state)
+    try:
+        governance.legacy_gates(config, tree(config["source"]), mode)
+        s = generate(state, request, config, [base, state["reviews"][-8:]])
+    except Exception as error:
+        state.update(status="BLOCKED", error=str(error))
+        write(path, state)
+        raise
+    state["status"] = "READY"
     state.update(
         spec=s,
         flags=policy(s, base, config, state["files"]),
@@ -471,6 +540,13 @@ def validate_gates(state, gates, candidate, integration=False):
     names = ["protected", "scope"] + [g["name"] for g in configured]
     required = [True, True] + [g.get("required", True) for g in configured]
     require([g["name"] for g in gates] == names, "ゲート構成不一致")
+    require(
+        all(
+            g["result"].get("command") == c["command"]
+            for g, c in zip(gates[2:], configured)
+        ),
+        "ゲート実行コマンド不一致",
+    )
     require(
         all(
             g["hash"] == candidate and (passed(g) or not (mandatory or integration))
@@ -528,6 +604,7 @@ def validate_red(state):
 
 
 def validate_release(state):
+    budget.check(state, settings)
     require(state["phase"] == len(PHASES) and state.get("red"), "工程証拠不足")
     validate_red(state)
     validate(dict(state["spec"], results=state["results"]), True)
@@ -558,21 +635,45 @@ def validate_release(state):
     )
     require(state["verified"] == verified_scenarios(state), "検証記録不一致")
     require(
-        all(
-            approved_review(state, i)
-            for i, _ in reviews(state["flags"], state["implicit"], state["residual"])
-        ),
-        "承認不足",
+        all(approved_review(state, i) for i, _ in required_reviews(state)), "承認不足",
     )
 
 
-def inspect(path, cfg):
+def inspect(path, cfg, state=None):
     run = "inspect-" + secrets.token_hex(8)
-    write(path, cfg)
-    return json.loads(subprocess.check_output([BIN, "inspect", run, path]))
+    state = state or {}
+    seconds = (
+        min(cfg["total_secs"], int(budget.available(state, settings, "seconds")))
+        if "budgetKey" in state
+        else cfg["total_secs"]
+    )
+    require(seconds > 0, "BLOCKED: 累積実行時間")
+    task = dict(cfg, total_secs=seconds, timeout_secs=min(cfg["timeout_secs"], seconds))
+    reservation = budget.reserve(state, settings, dict(seconds=seconds))
+    start = time.monotonic()
+    try:
+        write(path, task)
+        return json.loads(subprocess.check_output([BIN, "inspect", run, path]))
+    finally:
+        budget.settle(reservation, dict(seconds=time.monotonic() - start))
 
 
-def run_task(state, path, cfg, t):
+def run_task(state, path, cfg, t, context_mode="hybrid"):
+    if "seal" in state:
+        import develop
+
+        develop.prepared_approval(state, read(develop.project.CONFIG))
+        require(cfg == state["config"], "承認済み実装設定不一致")
+    elif "flags" in state:
+        require(
+            check(state)
+            and all(
+                approved_review(state, phase)
+                for phase, _ in required_reviews(state)
+                if phase <= 7
+            ),
+            "承認不足",
+        )
     run = "step2-" + secrets.token_hex(8)
     import context
 
@@ -590,7 +691,22 @@ def run_task(state, path, cfg, t):
         db = Path(tmp).resolve() / "snapshot.sqlite"
         builder = context.build(db, state, cfg, ref, context.entries(settings))
         packet = context.packet(
-            builder, state, cfg, t, settings.get("context_chars", 4200)
+            builder,
+            state,
+            cfg,
+            t,
+            settings.get("context_chars", 4200),
+            mode=context_mode if context_mode != "legacy-2.6" else "minimal",
+        )
+        meter = Path(tmp).resolve() / "meter.json"
+        write(
+            meter,
+            dict(
+                path=str(budget.PATH.resolve()),
+                state={"budgetKey": state["budgetKey"]} if "budgetKey" in state else {},
+                settings={"budgets": settings.get("budgets", {})},
+                commit=builder.commit,
+            ),
         )
         packet["jit"] = dict(
             command=context.shlex.join(
@@ -599,14 +715,24 @@ def run_task(state, path, cfg, t):
                     "-I",
                     str(Path(context.__file__).with_name("retrieval.py").resolve()),
                     str(db),
+                    "--meter",
+                    str(meter),
                 ]
             ),
             arguments=["TOOL", "QUERY"],
             tools=list(context.TOOLS),
-            scope="read-only task-start snapshot",
+            scope="task-start snapshot; query budget and evidence recorded",
         )
         builder.store.db.close()
-        write(path, dict(task, goal=context.encode(packet)))
+        payload = context.encode(packet)
+        if context_mode == "legacy-2.6":
+            # Replay the pre-Context Developer prompt shape from Step 2.6.
+            payload = json.dumps([cfg["goal"], state["spec"], t], ensure_ascii=False)
+        require(
+            len(payload) <= settings.get("max_input_chars", 200000),
+            "BLOCKED: Context入力上限",
+        )
+        write(path, dict(task, goal=payload))
         log = dict(
             role="Developer",
             stage=role,
@@ -616,18 +742,82 @@ def run_task(state, path, cfg, t):
             task=t["id"],
             commit=packet["mandatory"]["commit"],
             packet=packet,
+            contextMode=context_mode,
+            payloadChars=len(payload),
         )
         state["history"].append(log)
+        if "budgetKey" in state:
+            allowance = min(
+                task["max_attempts"],
+                int(budget.available(state, settings, "agents")),
+                int(budget.available(state, settings, "attempts")),
+            )
+            seconds = min(
+                task["total_secs"], int(budget.available(state, settings, "seconds"))
+            )
+            require(allowance > 0 and seconds > 0, "BLOCKED: 累積実装上限")
+            task.update(
+                max_attempts=allowance,
+                total_secs=seconds,
+                timeout_secs=min(task["timeout_secs"], seconds),
+            )
+            write(path, dict(task, goal=payload))
+        reservation = budget.reserve(
+            state,
+            settings,
+            dict(
+                agents=task["max_attempts"],
+                attempts=task["max_attempts"],
+                seconds=task["total_secs"],
+            ),
+        )
+        start = time.monotonic()
         proc = subprocess.run(
             [BIN, "run", run, path, state["mode"]], stdout=subprocess.DEVNULL
         )
     root = Path(".factory") / run
     report = read(root / "report.json")
     log.update(state=report["state"], reason=report["reason"])
+    usage = []
+    for attempt in report["attempts"]:
+        agent = attempt.get("agent") or {}
+        command = agent.get("output", {}).get("command", [])
+        model = command[command.index("--model") + 1] if "--model" in command else None
+        amount = budget.measured(agent.get("usage"), model, settings.get("prices", {}))
+        usage.append(amount)
+    measured = {
+        k: (
+            sum(a[k] for a in usage)
+            if usage and all(a[k] is not None for a in usage)
+            else None
+        )
+        for k in ("tokens", "usd")
+    }
+    if state["mode"] == "fake":
+        measured = dict(tokens=0, usd=0)
+    budget.settle(
+        reservation,
+        dict(
+            agents=len(report["attempts"]),
+            attempts=len(report["attempts"]),
+            seconds=time.monotonic() - start,
+            **measured
+        ),
+    )
     log["attempts"] = [
         dict(session=a["agent"]["session"] if a["agent"] else None, gates=a["gates"])
         for a in report["attempts"]
     ]
+    if state.get("policy") == governance.VERSION:
+        import learning
+
+        supplied = [
+            r["id"]
+            for r in packet["procedural"]
+            if r.get("source") == "reviewed-learning-advice"
+        ]
+        session_id = next((a["session"] for a in log["attempts"] if a["session"]), None)
+        learning.record_supply(supplied, run, packet, session_id)
     if proc.returncode or report["state"] != "COMPLETED":
         state["insights"] = context.summary(state, cfg, ref, settings)
     require(
@@ -674,7 +864,7 @@ def advance(path, state):
             if p >= 7 and not gate(state, 6):
                 return
             if p == 7 and "red" not in state:
-                state["red"] = inspect(local, cfg)
+                state["red"] = inspect(local, cfg, state)
                 validate_red(state)
             if not gate(state, p):
                 return
@@ -744,6 +934,11 @@ def advance(path, state):
                     )
                     findings.append(dict(answer, role=role))
                 state["evaluation"] = findings
+                import context
+
+                state["insights"] = context.summary(
+                    state, dict(cfg, source=state["candidate"]), path, settings
+                )
                 state["implicit"] = [x for f in findings for x in f["implicit"]]
                 state["residual"] = [
                     x for f in findings for x in f["residual"] + f["unverified"]
@@ -754,7 +949,7 @@ def advance(path, state):
                     return
             if p == 12:
                 cfg["source"] = state["candidate"]
-                state["integration"] = inspect(local, cfg)
+                state["integration"] = inspect(local, cfg, state)
                 verified = verified_scenarios(state)
                 base = state["baseline"]
                 state["diff"] = diff(

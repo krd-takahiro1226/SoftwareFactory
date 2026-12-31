@@ -11,6 +11,8 @@ import sys
 
 import engine as e
 import project
+import governance as governance
+import budget
 from spec import digest, require
 
 ROOT = Path(".factory/development")
@@ -74,6 +76,11 @@ def draft(cfg, request, split, old):
         )
     state = dict(
         suites=suites,
+        policy=governance.VERSION,
+        policyFingerprint=governance.FINGERPRINT,
+        schemas=governance.SCHEMAS,
+        budgetKey=(old.get("budgetKey") if old.get("status") != "COMPLETED" else None)
+        or digest([cfg["project"], request, old.get("version", 0)]),
         mode="codex",
         version=old.get("version", 0) + 1,
         history=[],
@@ -83,30 +90,55 @@ def draft(cfg, request, split, old):
         approvals=[],
         status="REVIEW",
     )
-    spec = e.session(
-        state,
-        "Planner",
-        "日本語で要求分析、業務規則、非機能、検証可能な受入条件を定義。設計や実装はしない。"
-        "Use stable R1 B1 N1 A1 style IDs. Each A references at least one R. Cover every R B N via refs. UI includes all browser apps.",
-        [request, cfg["stack"], e.tree(cfg["task"]["source"]), old.get("spec")],
-        SAMPLE,
-    )
-    validate(spec)
+    if old:
+        e.write(ROOT / f'v{old["version"]}.json', old)
+    state.update(status="DRAFTING", pending=[])
+    e.write(STATE, state)
+    try:
+        spec = e.session(
+            state,
+            "Planner",
+            "日本語で要求分析、業務規則、非機能、検証可能な受入条件を定義。設計や実装はしない。"
+            "Use stable R1 B1 N1 A1 style IDs. Each A references at least one R. Cover every R B N via refs. UI includes all browser apps.",
+            [request, cfg["stack"], e.tree(cfg["task"]["source"]), old.get("spec")],
+            SAMPLE,
+        )
+        validate(spec)
+        require(
+            spec["ui"]
+            or not re.search(r"HTML|Webアプリ|ブラウザ|browser|web app", request, re.I),
+            "UIの受入検証不足",
+        )
+    except Exception as error:
+        state.update(status="BLOCKED", reason=str(error))
+        e.write(STATE, state)
+        raise
     state.update(
         spec=spec,
         split=split,
         seal=digest(spec),
-        inputs=digest([request, state["version"], state["baseline"], split, suites]),
-        pending=["要求", "業務・非機能", "受入"] if split or spec["highRisk"] else ["仕様一括"],
+        inputs=digest(
+            [
+                request,
+                state["version"],
+                state["baseline"],
+                split,
+                suites,
+                state["budgetKey"],
+            ]
+        ),
+        pending=[],
     )
-    if old:
-        e.write(ROOT / f'v{old["version"]}.json', old)
+    state["pending"] = governance.normal_initial(state)
+    state["status"] = "REVIEW"
     e.write(STATE, state)
     return state
 
 
 def show(s):
     print(s["status"], "v", s["version"], s["request"], s.get("reason", ""))
+    if "spec" not in s:
+        return
     print(json.dumps(s["spec"], ensure_ascii=False, indent=2))
     print("レビュー待ち", s["pending"], "証跡", STATE)
     if "coverage" not in s:
@@ -126,6 +158,7 @@ def show(s):
 
 def main(args, cfg):
     ROOT.mkdir(exist_ok=True)
+    recover_delivery()
     old = e.read(STATE) if STATE.exists() else {}
     if args.request or args.revise:
         request = args.request or old["request"] + "\n修正要求 " + args.revise
@@ -139,6 +172,12 @@ def main(args, cfg):
             )
         )
     require(old, "要求を指定してください")
+    if "spec" not in old:
+        show(old)
+        require(not args.resume, "仕様生成を再提案してください")
+        return
+    if old["status"] == "COMPLETED":
+        old = checked_view(old, cfg)
     if old["status"] not in ("COMPLETED", "REVISION"):
         try:
             guard(old, cfg)
@@ -268,12 +307,22 @@ After(async function() {
 """
 
 
-def setup(ui):
+def setup(ui, state):
+    def run(command):
+        seconds = min(240, int(budget.available(state, e.settings, "seconds")))
+        require(seconds > 0, "BLOCKED: 検証環境の準備時間不足")
+        ticket = budget.reserve(state, e.settings, dict(seconds=seconds))
+        started = e.time.monotonic()
+        try:
+            subprocess.run(command, check=True, timeout=seconds)
+        finally:
+            budget.settle(ticket, dict(seconds=e.time.monotonic() - started))
+
     deps = project.COMMON / "verification"
     modules = deps / "node_modules"
     cli = modules / ".bin/cucumber-js"
     if not cli.exists() or (ui and not (modules / "playwright").exists()):
-        subprocess.run(
+        run(
             [
                 "npm",
                 "install",
@@ -282,16 +331,10 @@ def setup(ui):
                 "--ignore-scripts",
                 "@cucumber/cucumber@12.9.0",
                 "playwright@1.66.1",
-            ],
-            check=True,
-            timeout=240,
+            ]
         )
     if ui:
-        subprocess.run(
-            [modules / ".bin/playwright", "install", "chromium", "--only-shell"],
-            check=True,
-            timeout=240,
-        )
+        run([modules / ".bin/playwright", "install", "chromium", "--only-shell"])
     return str(cli), str(modules)
 
 
@@ -378,10 +421,15 @@ def regressions(s, folder, cli, modules):
 
 
 def prepare(s, cfg):
+    initial_approval(s)
     spec = s["spec"]
     task = cfg["task"].copy()
     source = e.tree(task["source"])
     ui = spec["ui"]
+    kind = governance.adapter(cfg["stack"], source, ui)
+    governance.require_gates(
+        task["gates"], governance.risk_gates(governance.risk_flags(s["request"], spec))
+    )
     require(ui or not any(p.endswith(".html") for p in source), "UIにはPlaywrightが必須")
     design = e.session(
         s,
@@ -400,6 +448,9 @@ def prepare(s, cfg):
     )
     require(design["supported"] is True and design["tasks"], "未対応の検証環境")
     s["design"] = design
+    governance.require_gates(
+        task["gates"], governance.risk_gates(governance.risk_flags("", design))
+    )
     allowed = design["allowed"]
     require(isinstance(allowed, list) and allowed, "変更範囲なし")
     for name in allowed:
@@ -412,10 +463,11 @@ def prepare(s, cfg):
             ),
             "テスト変更禁止",
         )
+    governance.adapter(cfg["stack"], source, ui, allowed)
     if ui:
         project.relative(design["entry"])
         require(design["entry"] in source or design["entry"] in allowed, "HTML入口なし")
-    cli, modules = setup(ui)
+    cli, modules = setup(ui, s)
     actions = (
         'Use ONLY arrays ["fill",css,value], ["click",css], ["reload"], ["fresh"] (new browser context), '
         '["visible",css], ["text",css,substring], ["count",css,integer]. '
@@ -455,7 +507,9 @@ def prepare(s, cfg):
     task.update(
         approved=str(folder),
         allowed=allowed,
-        gates=task["gates"] + regressions(s, folder, cli, modules) + [gate],
+        gates=task["gates"]
+        + regressions(s, folder, cli, modules)
+        + [dict(name="factory-syntax", command=governance.SYNTAX_COMMAND), gate],
         goal=json.dumps(
             [
                 task["goal"],
@@ -465,7 +519,17 @@ def prepare(s, cfg):
             ensure_ascii=False,
         ),
     )
-    s.update(config=task, tests=e.candidate_hash(folder), cases=qa["cases"])
+    governance.verify_normal_config(
+        cfg["task"],
+        task,
+        kind,
+        governance.risk_flags(s["request"], s["spec"])
+        | governance.risk_flags("", design),
+    )
+    s.update(
+        config=task, tests=e.candidate_hash(folder), cases=qa["cases"], adapter=kind
+    )
+    s["prepared"] = approval_target(s, "設計・検証")
 
 
 def coverage(s, outcomes):
@@ -479,6 +543,19 @@ def coverage(s, outcomes):
 
 
 def evidence(s, gates, red=False):
+    coverage(s, dict.fromkeys(s["cases"], "実行不能"))
+    require(gates and "config" in s, "検証証跡不足")
+    configured = s["config"]["gates"]
+    names = ["protected", "scope"] + [g["name"] for g in configured]
+    require([g["name"] for g in gates] == names, "ゲート証跡構成不一致")
+    require(len({g["hash"] for g in gates}) == 1, "候補ハッシュ混在")
+    require(
+        all(
+            g["result"]["command"] == c["command"]
+            for g, c in zip(gates[2:], configured)
+        ),
+        "ゲート実行コマンド不一致",
+    )
     gate = gates[-1]
     result = gate["result"]
     coverage(s, dict.fromkeys(s["cases"], "実行不能"))
@@ -492,8 +569,20 @@ def evidence(s, gates, red=False):
     for scenario in features[0]["elements"]:
         name = scenario["name"].split()[0]
         require(name in s["cases"] and name not in outcomes, "シナリオ不一致")
+        expected_name = (
+            name + " " + " ".join(s["spec"]["acceptance"][name]["text"].split())
+        )
+        require(scenario["name"] == expected_name, "受入仕様名不一致")
         steps = scenario["steps"]
         require(len(steps) == len(s["cases"][name]) + 2, "ステップ不足")
+        expected_steps = ["case " + name]
+        checks = ("visible", "count", "text", "japanese", "exact", "stdout")
+        for i, action in enumerate(s["cases"][name]):
+            keyword = "expectation" if action[0] in checks else "action"
+            expected_steps.append(
+                f"{keyword} {i} {json.dumps(action,ensure_ascii=False)}"
+            )
+        require([step["name"] for step in steps[:-1]] == expected_steps, "受入ステップ不一致")
         results = [step["result"] for step in steps]
         if all(r["status"] == "passed" for r in results):
             outcomes[name] = "合格"
@@ -525,12 +614,161 @@ def evidence(s, gates, red=False):
         e.validate_gates(s, gates, s["candidateHash"], True)
 
 
+def approval_target(s, phase):
+    common = [s["policy"], s.get("policyFingerprint"), s["seal"], s["inputs"], phase]
+    if phase in ("設計・検証", "統合"):
+        common += [s["config"], s["tests"], s["cases"], s["design"], s["adapter"]]
+    if phase == "統合":
+        common += [
+            s["candidateHash"],
+            s["assessment"],
+            s["results"],
+            s["red"],
+            s.get("actualRisk"),
+        ]
+    return digest(common)
+
+
+def approved(s, phase):
+    return any(
+        a.get("phase") == phase
+        and a.get("actor") == "human"
+        and a.get("evidence") == approval_target(s, phase)
+        for a in s["approvals"]
+    )
+
+
+def record_approval(s, phase, reviewer):
+    require(phase == s["pending"][0] and reviewer.strip(), "承認対象不正")
+    s["approvals"].append(
+        dict(
+            phase=phase,
+            seal=s["seal"],
+            actor="human",
+            reviewer=reviewer,
+            evidence=approval_target(s, phase),
+            candidate=s.get("candidateHash"),
+            time=e.time.time(),
+        )
+    )
+    s["pending"].pop(0)
+
+
+def review_phases_for_state(s, cfg):
+    phases = governance.normal_initial(s)
+    if any(not approved(s, p) for p in phases):
+        return phases
+    if "prepared" in s and not approved(s, "設計・検証"):
+        return ["設計・検証"]
+    if "ready" in s:
+        return post_reviews(s, cfg)
+    return []
+
+
+def pending_review(s, cfg):
+    if s.get("status") not in ("REVIEW", "PAUSED"):
+        return None
+    guard(s, cfg)
+    phases = [p for p in review_phases_for_state(s, cfg) if not approved(s, p)]
+    if not phases:
+        return None
+    phase = phases[0]
+    return dict(phase=phase, id=approval_target(s, phase))
+
+
+def decide(s, cfg, key, status, reviewer, comment):
+    item = pending_review(s, cfg)
+    require(item and item["id"] == key, "承認対象が変わりました")
+    require(status in ("APPROVED", "REJECTED", "CHANGES_REQUESTED"), "決裁不正")
+    require(
+        isinstance(reviewer, str)
+        and 0 < len(reviewer.strip()) <= 64
+        and isinstance(comment, str)
+        and len(comment) <= 2000,
+        "承認者名またはコメントが不正です",
+    )
+    s["pending"] = [item["phase"]]
+    if status == "APPROVED":
+        record_approval(s, item["phase"], reviewer)
+        s["approvals"][-1]["comment"] = comment
+        s["pending"] = [
+            p for p in review_phases_for_state(s, cfg) if not approved(s, p)
+        ]
+        s["status"] = "REVIEW" if s["pending"] else "PAUSED"
+    else:
+        s.setdefault("decisions", []).append(
+            dict(item, status=status, reviewer=reviewer, comment=comment)
+        )
+        s.update(
+            status="REVISION", invalidated=s["approvals"], approvals=[], pending=[]
+        )
+
+
+def initial_approval(s):
+    require(all(approved(s, p) for p in governance.normal_initial(s)), "仕様承認不足")
+
+
+def prepared_approval(s, cfg):
+    initial_approval(s)
+    require(
+        all(
+            k in s
+            for k in ("config", "adapter", "prepared", "tests", "design", "cases")
+        ),
+        "設計・検証証跡不足",
+    )
+    governance.verify_normal_config(
+        cfg["task"],
+        s["config"],
+        s["adapter"],
+        governance.risk_flags(s["request"], s["spec"])
+        | governance.risk_flags("", s["design"]),
+    )
+    require(s["prepared"] == approval_target(s, "設計・検証"), "設計・検証変更")
+    require(approved(s, "設計・検証"), "設計・検証の承認不足")
+    require(e.candidate_hash(s["config"]["approved"]) == s["tests"], "承認済みテスト変更")
+
+
+def ready_target(s):
+    return digest(
+        [
+            s["policy"],
+            s["config"],
+            s["tests"],
+            s["candidateHash"],
+            s["assessment"],
+            s["cases"],
+            s["results"],
+            s["red"],
+        ]
+    )
+
+
+def post_reviews(s, cfg):
+    return governance.normal_post(
+        s, e.tree(cfg["task"]["source"]), e.tree(s["candidate"])
+    )
+
+
 def guard(s, cfg):
+    require(
+        s.get("policy") == governance.VERSION
+        and s.get("policyFingerprint") == governance.FINGERPRINT
+        and s.get("schemas") == governance.SCHEMAS,
+        "旧ポリシー・状態形式。再提案・再承認が必要",
+    )
     if "inputs" in s:
         require(
             s["inputs"]
             == digest(
-                [s["request"], s["version"], s["baseline"], s["split"], s["suites"]]
+                [
+                    s["request"],
+                    s["version"],
+                    s["baseline"],
+                    s["split"],
+                    s["suites"],
+                    s["budgetKey"],
+                ]
             ),
             "要求変更",
         )
@@ -560,22 +798,105 @@ def verify_inputs(s):
     require(e.candidate_hash(s["candidate"]) == s["candidateHash"], "候補変更")
 
 
+TRANSACTION = ROOT / "delivery-transaction.json"
+
+
+def checked_view(s, cfg):
+    if s["status"] != "COMPLETED":
+        return s
+    try:
+        require(
+            s.get("policy") == governance.VERSION
+            and s.get("policyFingerprint") == governance.FINGERPRINT
+            and s.get("schemas") == governance.SCHEMAS,
+            "旧完了証跡",
+        )
+        require(
+            s["seal"] == digest(s["spec"]) and s["baseline"]["config"] == digest(cfg),
+            "設定・仕様変更",
+        )
+        require(
+            s["baseline"]["approved"] == digest(e.tree(cfg["task"]["approved"])), "正本変更"
+        )
+        prepared_approval(s, cfg)
+        verify_inputs(s)
+        require(
+            s["ready"] == ready_target(s) and s["assessment"]["gaps"] == [], "完了証跡変更"
+        )
+        require(e.candidate_hash(cfg["task"]["source"]) == s["candidateHash"], "反映対象変更")
+        require(e.candidate_hash(s["backup"]) == s["backupHash"], "退避元変更")
+        flags = governance.diff_flags(e.tree(s["backup"]), e.tree(s["candidate"]))
+        governance.verify_normal_config(cfg["task"], s["config"], s["adapter"], flags)
+        phases = governance.normal_post(s, e.tree(s["backup"]), e.tree(s["candidate"]))
+        require(all(approved(s, phase) for phase in phases), "統合承認不足")
+        evidence(s, s["red"], True)
+        evidence(s, s["integration"])
+    except (KeyError, ValueError, OSError, TypeError) as error:
+        return dict(s, status="REVISION", reason=str(error))
+    return s
+
+
+def recover_delivery():
+    if not TRANSACTION.exists():
+        return
+    txn = e.read(TRANSACTION)
+    target, backup, staging = (Path(txn[k]) for k in ("target", "backup", "staging"))
+    saved = e.read(STATE)
+    if (
+        saved.get("status") == "COMPLETED"
+        and saved.get("candidateHash") == txn["candidateHash"]
+    ):
+        require(e.candidate_hash(target) == txn["candidateHash"], "反映後の競合")
+    elif backup.exists():
+        require(e.candidate_hash(backup) == txn["baseHash"], "退避元の競合")
+        if target.exists():
+            require(e.candidate_hash(target) == txn["candidateHash"], "反映中の競合。手動復旧が必要")
+            target.rename(ROOT / secrets.token_hex(8))
+        backup.rename(target)
+    else:
+        require(
+            target.exists() and e.candidate_hash(target) == txn["baseHash"], "反映元の復旧不能"
+        )
+    TRANSACTION.unlink()
+
+
 def deliver(s, cfg):
     guard(s, cfg)
-    clean(cfg["task"])
+    prepared_approval(s, cfg)
+    budget.check(s, cfg)
+    require(s.get("ready") == ready_target(s), "統合証跡変更")
+    require(s["assessment"]["gaps"] == [], "独立評価の未解決項目")
+    flags = governance.diff_flags(e.tree(cfg["task"]["source"]), e.tree(s["candidate"]))
+    governance.verify_normal_config(cfg["task"], s["config"], s["adapter"], flags)
+    require(all(approved(s, phase) for phase in post_reviews(s, cfg)), "統合承認不足")
     verify_inputs(s)
+    evidence(s, s["red"], True)
+    evidence(s, s["results"][-1]["gates"])
+    clean(cfg["task"])
     task = s["config"]
     target = Path(task["source"])
     staging = ROOT / secrets.token_hex(8)
     backup = ROOT / secrets.token_hex(8)
     shutil.copytree(s["candidate"], staging)
     require(e.candidate_hash(staging) == s["candidateHash"], "反映前ハッシュ不一致")
+    base_hash = e.candidate_hash(target)
+    e.write(
+        TRANSACTION,
+        dict(
+            target=str(target),
+            backup=str(backup),
+            staging=str(staging),
+            baseHash=base_hash,
+            candidateHash=s["candidateHash"],
+        ),
+    )
     target.rename(backup)
     try:
         require(digest(e.tree(backup)) == s["baseline"]["source"], "反映競合")
         staging.rename(target)
-        s["integration"] = e.inspect(ROOT / "integration.json", task)
+        s["integration"] = e.inspect(ROOT / "integration.json", task, s)
         evidence(s, s["integration"])
+        budget.check(s, cfg)
         verify_inputs(s)
         require(
             e.candidate_hash(target) == s["candidateHash"]
@@ -587,18 +908,30 @@ def deliver(s, cfg):
         if target.exists():
             target.rename(staging.with_name(secrets.token_hex(8)))
         backup.rename(target)
+        TRANSACTION.unlink()
         raise
-    s.update(status="COMPLETED", backup=str(backup))
+    s.update(status="COMPLETED", backup=str(backup), backupHash=base_hash)
+    e.write(STATE, s)
+    TRANSACTION.unlink()
 
 
 def review(s):
     phase = s["pending"][0]
-    print("判断対象", phase, s["seal"], flush=True)
+    print("判断対象", phase, approval_target(s, phase), flush=True)
+    if phase == "設計・検証":
+        print(
+            json.dumps(
+                dict(design=s["design"], cases=s["cases"], gates=s["config"]["gates"]),
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
     if phase == "統合":
         print(
             json.dumps(s["assessment"], ensure_ascii=False),
             s["candidate"],
             s["candidateHash"],
+            s.get("actualRisk"),
         )
     if sys.platform == "darwin" and not os.getenv("CI"):
         message = f'{Path.cwd()} v{s["version"]} {phase}\n{s["request"]}\n'
@@ -608,7 +941,7 @@ def review(s):
             message += "\n".join(
                 k + " " + v for k, v in s["spec"]["requirements"].items()
             )
-        message += "\nCLIに表示した仕様・証跡を確認して決定してください。\n" + s["seal"]
+        message += "\nCLIに表示した仕様・証跡を確認して決定してください。\n" + approval_target(s, phase)
         script = """on run argv
 return button returned of (display dialog (item 1 of argv) with title "Software Factory" buttons {"中断", "修正", "承認"} default button "中断")
 end run"""
@@ -623,22 +956,26 @@ end run"""
         print("利用者の端末で develop --resume を実行してください")
         return False
     if choice == "修正":
-        s["status"] = "REVISION"
-        s["reason"] = "develop --revise '修正内容' で再提案"
+        decide(
+            s,
+            e.read(project.CONFIG),
+            approval_target(s, phase),
+            "CHANGES_REQUESTED",
+            getpass.getuser(),
+            "develop --revise で再提案",
+        )
         return False
     if choice != "承認":
         s["status"] = "PAUSED"
         return False
-    s["approvals"].append(
-        dict(
-            phase=phase,
-            seal=s["seal"],
-            candidate=s.get("candidateHash"),
-            reviewer=getpass.getuser(),
-            time=e.time.time(),
-        )
+    decide(
+        s,
+        e.read(project.CONFIG),
+        approval_target(s, phase),
+        "APPROVED",
+        getpass.getuser(),
+        "",
     )
-    s["pending"].pop(0)
     return True
 
 
@@ -678,15 +1015,16 @@ def assess(s):
         dict(gaps=[], review=False, findings="..."),
     )
     s["assessment"] = result
+    import context
+
+    s["insights"] = context.summary(
+        s, dict(s["config"], source=s["candidate"]), STATE, e.settings
+    )
     require(
         result["gaps"] == [] and type(result["review"]) is bool and result["findings"],
         "独立評価で検証不足",
     )
-    if result["review"] or s["spec"]["highRisk"]:
-        s["pending"] = ["統合"]
-    s["ready"] = digest(
-        [s["config"], s["tests"], s["candidateHash"], result, s["cases"]]
-    )
+    s["ready"] = ready_target(s)
 
 
 def supplement(s, cfg):
@@ -723,109 +1061,88 @@ def supplement(s, cfg):
     s.update(
         config=task, cases=extended, tests=e.candidate_hash(folder), status="VERIFYING"
     )
-    s["red"] = e.inspect(ROOT / "red.json", task)
+    s["prepared"] = approval_target(s, "設計・検証")
+    s["pending"] = ["設計・検証"]
+    s["status"] = "REVIEW"
+    s["supplement_pending"] = True
+    e.write(STATE, s)
+
+
+def verify_supplement(s, cfg):
+    prepared_approval(s, cfg)
+    task = s["config"]
+    s["red"] = e.inspect(ROOT / "red.json", task, s)
     evidence(s, s["red"], True)
     verify_inputs(s)
-    gates = e.inspect(ROOT / "additional.json", dict(task, source=s["candidate"]))
+    gates = e.inspect(ROOT / "additional.json", dict(task, source=s["candidate"]), s)
     evidence(s, gates)
     s["results"] = [dict(s["results"][-1], gates=gates)]
     s["status"] = "ASSESSING"
     e.write(STATE, s)
     assess(s)
+    s.pop("supplement_pending", None)
 
 
 def advance(s, cfg):
     guard(s, cfg)
-    while s["pending"]:
-        s["status"] = "REVIEW"
-        e.write(STATE, s)
-        if not review(s):
-            return
-        e.write(STATE, s)
-    required = (
-        ["要求", "業務・非機能", "受入"] if s.get("split") or s["spec"]["highRisk"] else ["仕様一括"]
-    )
-    require([a["phase"] for a in s["approvals"]][: len(required)] == required, "承認不足")
-    guard(s, cfg)
-    if (
-        s.get("assessment", {}).get("gaps")
-        and s.get("results")
-        and s["spec"]["ui"]
-        and s.get("candidate")
-    ):
-        clean(cfg["task"])
-        supplement(s, cfg)
-        if s["pending"]:
+    # Recompute required reviews rather than trusting a persisted pending list.
+    def review_phases(phases):
+        s["pending"] = [p for p in phases if not approved(s, p)]
+        while s["pending"]:
             s["status"] = "REVIEW"
+            e.write(STATE, s)
+            if not review(s):
+                return False
+            guard(s, cfg)
+            s["pending"] = [p for p in phases if not approved(s, p)]
+            e.write(STATE, s)
+        return True
+
+    if not review_phases(governance.normal_initial(s)):
+        return
+    initial_approval(s)
+    if s.get("assessment", {}).get("gaps") and s.get("candidate") and s["spec"]["ui"]:
+        clean(cfg["task"])
+        if not s.get("supplement_pending"):
+            supplement(s, cfg)
+        if not review_phases(["設計・検証"]):
             return
+        verify_supplement(s, cfg)
     if "ready" not in s:
         clean(cfg["task"])
-        if s.get("results"):
-            s.setdefault("previous", []).append(
-                {
-                    k: s[k]
-                    for k in (
-                        "results",
-                        "assessment",
-                        "cases",
-                        "tests",
-                        "red",
-                        "config",
-                    )
-                    if k in s
-                }
-            )
-        coverage(s, {})
-        s.update(status="PREPARING", results=[])
-        e.write(STATE, s)
-        prepare(s, cfg)
-        guard(s, cfg)
-        e.write(STATE, s)
-        s["red"] = e.inspect(ROOT / "red.json", s["config"])
+        if "prepared" not in s:
+            coverage(s, {})
+            s.update(status="PREPARING", results=[])
+            e.write(STATE, s)
+            prepare(s, cfg)
+            guard(s, cfg)
+            e.write(STATE, s)
+        if not review_phases(["設計・検証"]):
+            return
+        prepared_approval(s, cfg)
+        s["red"] = e.inspect(ROOT / "red.json", s["config"], s)
         evidence(s, s["red"], True)
-        require(e.candidate_hash(s["config"]["approved"]) == s["tests"], "Red後のテスト変更")
         guard(s, cfg)
+        prepared_approval(s, cfg)
         s["status"] = "IMPLEMENTING"
         e.write(STATE, s)
-        try:
-            e.run_task(
-                s,
-                ROOT / "task.json",
-                s["config"],
-                dict(id="T1", scenarios=list(s["cases"])),
-            )
-        except ValueError:
-            attempts = s["history"][-1].get("attempts")
-            if attempts and attempts[-1]["gates"]:
-                evidence(s, attempts[-1]["gates"])
-            raise
-        evidence(s, s["results"][-1]["gates"])
-        require(
-            s["spec"]["ui"]
-            or not any(p.endswith(".html") for p in e.tree(s["candidate"])),
-            "UIのE2E不足",
+        e.run_task(
+            s,
+            ROOT / "task.json",
+            s["config"],
+            dict(id="T1", scenarios=list(s["cases"])),
         )
+        evidence(s, s["results"][-1]["gates"])
+        governance.adapter(cfg["stack"], e.tree(s["candidate"]), s["spec"]["ui"])
         s["status"] = "ASSESSING"
         e.write(STATE, s)
         assess(s)
-        if s["pending"]:
-            s["status"] = "REVIEW"
-            return
-    require(
-        s["ready"]
-        == digest(
-            [s["config"], s["tests"], s["candidateHash"], s["assessment"], s["cases"]]
-        ),
-        "統合証跡変更",
-    )
-    if s["assessment"]["review"] or s["spec"]["highRisk"]:
-        require(
-            any(
-                a["phase"] == "統合" and a["candidate"] == s["candidateHash"]
-                for a in s["approvals"]
-            ),
-            "統合承認不足",
-        )
+    require(s["ready"] == ready_target(s), "統合証跡変更")
+    flags = governance.diff_flags(e.tree(cfg["task"]["source"]), e.tree(s["candidate"]))
+    governance.verify_normal_config(cfg["task"], s["config"], s["adapter"], flags)
+    s["actualRisk"] = sorted(flags | governance.risk_flags(s["request"], s["spec"]))
+    if not review_phases(post_reviews(s, cfg)):
+        return
     deliver(s, cfg)
 
 

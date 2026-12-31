@@ -49,6 +49,9 @@ async function test(){
     await click('approve')
     assert.equal(el('error').textContent,'')
   }
+  assert.ok(el("review").textContent.includes("リリース判定"))
+  el("user").value="tester"
+  await click("approve")
   const s=state()
   assert.equal(s.status,'COMPLETED')
   assert.deepEqual(s.verified,['S1'])

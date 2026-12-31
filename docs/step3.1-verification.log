@@ -1,0 +1,303 @@
+2026-12-31 Step 3.1 deterministic verification
+Stage checkout /tmp/factory31.nddemn. No paid Codex; codex_smoke ignored. All listed runs returned exit code 0.
+
+scripts/check.sh (formatted candidate, final compatibility changes included except backup file classification refinement)
+   Compiling factory v0.2.0 (/private/tmp/factory31.nddemn)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.35s
+   Compiling factory v0.2.0 (/private/tmp/factory31.nddemn)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.70s
+   Compiling factory v0.2.0 (/private/tmp/factory31.nddemn)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.99s
+     Running unittests src/lib.rs (target/debug/build/factory/79d04d08076a4014/out/factory-79d04d08076a4014)
+
+running 4 tests
+test transition_matrix ... ok
+test verify::missing_or_mixed_evidence_never_passes ... ok
+test agent::event_contract ... ok
+test workspace::snapshot_rejects_links_and_preserves_content ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/build/factory/6ef365a94bd852d2/out/factory-6ef365a94bd852d2)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/behavior.rs (target/debug/build/factory/3715cd44a4bffe4b/out/behavior-3715cd44a4bffe4b)
+Feature: Only verified work can be delivered
+  Scenario Outline: Delivery decisions are observable in the task report
+   ✔  Given a task with correct
+   ✔  When the factory processes the task
+   ✔  Then its status is COMPLETED after 1 attempts
+   ✔  And its evidence shows passed
+  Scenario Outline: Delivery decisions are observable in the task report
+   ✔  Given a task with repair
+   ✔  When the factory processes the task
+   ✔  Then its status is COMPLETED after 2 attempts
+   ✔  And its evidence shows feedback
+  Scenario Outline: Delivery decisions are observable in the task report
+   ✔  Given a task with false-success
+   ✔  When the factory processes the task
+   ✔  Then its status is FAILED after 1 attempts
+   ✔  And its evidence shows rejected
+  Scenario Outline: Delivery decisions are observable in the task report
+   ✔  Given a task with skipped
+   ✔  When the factory processes the task
+   ✔  Then its status is BLOCKED after 1 attempts
+   ✔  And its evidence shows missing
+  Scenario Outline: Delivery decisions are observable in the task report
+   ✔  Given a task with exhausted
+   ✔  When the factory processes the task
+   ✔  Then its status is FAILED after 2 attempts
+   ✔  And its evidence shows rejected
+  Scenario Outline: Delivery decisions are observable in the task report
+   ✔  Given a task with timeout
+   ✔  When the factory processes the task
+   ✔  Then its status is FAILED after 1 attempts
+   ✔  And its evidence shows timeout
+  Scenario Outline: Delivery decisions are observable in the task report
+   ✔  Given a task with crash
+   ✔  When the factory processes the task
+   ✔  Then its status is FAILED after 1 attempts
+   ✔  And its evidence shows crashed
+  Scenario Outline: Delivery decisions are observable in the task report
+   ✔  Given a task with test-tamper
+   ✔  When the factory processes the task
+   ✔  Then its status is BLOCKED after 1 attempts
+   ✔  And its evidence shows protected
+  Scenario Outline: Delivery decisions are observable in the task report
+   ✔  Given a task with scope
+   ✔  When the factory processes the task
+   ✔  Then its status is BLOCKED after 1 attempts
+   ✔  And its evidence shows forbidden
+  Scenario Outline: Delivery decisions are observable in the task report
+   ✔  Given a task with restart
+   ✔  When the factory processes the task
+   ✔  Then its status is COMPLETED after 2 attempts
+   ✔  And its evidence shows feedback
+  Scenario Outline: Delivery decisions are observable in the task report
+   ✔  Given a task with cancel
+   ✔  When the factory processes the task
+   ✔  Then its status is CANCELLED after 1 attempts
+   ✔  And its evidence shows stopped
+  Scenario Outline: Delivery decisions are observable in the task report
+   ✔  Given a task with duplicate
+   ✔  When the factory processes the task
+   ✔  Then its status is COMPLETED after 1 attempts
+   ✔  And its evidence shows unique
+  Scenario Outline: Step 2 enforces review and evidence boundaries
+   ✔  Given a workflow case pending
+   ✔  Then the workflow enforces no-development
+  Scenario Outline: Step 2 enforces review and evidence boundaries
+   ✔  Given a workflow case edited
+   ✔  Then the workflow enforces superseded
+  Scenario Outline: Step 2 enforces review and evidence boundaries
+   ✔  Given a workflow case rejected
+   ✔  Then the workflow enforces revision
+  Scenario Outline: Step 2 enforces review and evidence boundaries
+   ✔  Given a workflow case agent
+   ✔  Then the workflow enforces forbidden
+  Scenario Outline: Step 2 enforces review and evidence boundaries
+   ✔  Given a workflow case dependencies
+   ✔  Then the workflow enforces ordered
+  Scenario Outline: Step 2 enforces review and evidence boundaries
+   ✔  Given a workflow case weakened
+   ✔  Then the workflow enforces harness
+  Scenario Outline: Step 2 enforces review and evidence boundaries
+   ✔  Given a workflow case implicit
+   ✔  Then the workflow enforces behavior
+  Scenario Outline: Step 2 enforces review and evidence boundaries
+   ✔  Given a workflow case payment
+   ✔  Then the workflow enforces review
+  Scenario Outline: Step 2 enforces review and evidence boundaries
+   ✔  Given a workflow case routine
+   ✔  Then the workflow enforces automatic
+  Scenario Outline: Step 2 enforces review and evidence boundaries
+   ✔  Given a workflow case graph
+   ✔  Then the workflow enforces invalid
+  Scenario Outline: Step 2 enforces review and evidence boundaries
+   ✔  Given a workflow case diff
+   ✔  Then the workflow enforces evidence
+  Scenario Outline: Policy changes require an explicit decision
+   ✔  Given a workflow case permissions
+   ✔  Then the workflow enforces harness
+  Scenario Outline: Policy changes require an explicit decision
+   ✔  Given a workflow case gates
+   ✔  Then the workflow enforces harness
+  Scenario Outline: Policy changes require an explicit decision
+   ✔  Given a workflow case api
+   ✔  Then the workflow enforces architecture
+  Scenario Outline: Policy changes require an explicit decision
+   ✔  Given a workflow case replay
+   ✔  Then the workflow enforces forbidden
+  Scenario Outline: Policy changes require an explicit decision
+   ✔  Given a workflow case candidate
+   ✔  Then the workflow enforces superseded
+  Scenario Outline: Recovery and unavailable agents preserve evidence
+   ✔  Given a task with twice
+   ✔  When the factory processes the task
+   ✔  Then its status is COMPLETED after 3 attempts
+   ✔  And its evidence shows twice
+  Scenario Outline: Recovery and unavailable agents preserve evidence
+   ✔  Given a task with network
+   ✔  When the factory processes the task
+   ✔  Then its status is FAILED after 1 attempts
+   ✔  And its evidence shows network
+  Scenario Outline: Recovery and unavailable agents preserve evidence
+   ✔  Given a task with quota
+   ✔  When the factory processes the task
+   ✔  Then its status is FAILED after 1 attempts
+   ✔  And its evidence shows quota
+  Scenario Outline: Recovery and unavailable agents preserve evidence
+   ✔  Given a task with denied
+   ✔  When the factory processes the task
+   ✔  Then its status is BLOCKED after 1 attempts
+   ✔  And its evidence shows denied
+  Scenario Outline: Recovery and unavailable agents preserve evidence
+   ✔  Given a task with absent
+   ✔  When the factory processes the task
+   ✔  Then its status is BLOCKED after 1 attempts
+   ✔  And its evidence shows absent
+  Scenario Outline: Release requires complete evidence for the approved revision
+   ✔  Given a workflow case partial
+   ✔  Then the workflow enforces blocked
+  Scenario Outline: Release requires complete evidence for the approved revision
+   ✔  Given a workflow case missing
+   ✔  Then the workflow enforces blocked
+  Scenario Outline: Release requires complete evidence for the approved revision
+   ✔  Given a workflow case revision
+   ✔  Then the workflow enforces rereview
+  Scenario Outline: Release requires complete evidence for the approved revision
+   ✔  Given a workflow case phase
+   ✔  Then the workflow enforces blocked
+  Scenario Outline: Release requires complete evidence for the approved revision
+   ✔  Given a workflow case false-red
+   ✔  Then the workflow enforces blocked
+  Scenario: Independent Git projects keep their own evidence and knowledge
+   ✔  Given two Git repositories with different quality gates
+   ✔  When the installed CLI uses the same run and review names in both
+   ✔  Then evidence and knowledge stay local and only reviewed knowledge is shared
+   ✔  And incompatible versions and paths escaping the project are rejected
+  Scenario: Unified development binds human review to tested delivery
+   ✔  Given a workflow case unified
+   ✔  Then the workflow enforces reviewed-delivery
+  Scenario Outline: Knowledge supports development without changing approval authority
+   ✔  Given a workflow case context
+   ✔  Then the workflow enforces mandatory-and-fresh
+  Scenario Outline: Knowledge supports development without changing approval authority
+   ✔  Given a workflow case inference
+   ✔  Then the workflow enforces unconfirmed
+  Scenario Outline: Knowledge supports development without changing approval authority
+   ✔  Given a workflow case impact
+   ✔  Then the workflow enforces linked-spec-and-test
+  Scenario Outline: Knowledge supports development without changing approval authority
+   ✔  Given a workflow case learning
+   ✔  Then the workflow enforces proposals-only
+  Scenario Outline: Knowledge supports development without changing approval authority
+   ✔  Given a workflow case backfill
+   ✔  Then the workflow enforces approved-spec-preserved
+  Scenario Outline: Knowledge supports development without changing approval authority
+   ✔  Given a workflow case evaluation
+   ✔  Then the workflow enforces independent-fake-trials
+[Summary]
+1 feature
+46 scenarios (46 passed)
+128 steps (128 passed)
+     Running tests/cli.rs (target/debug/build/factory/f3ddae159c210764/out/cli-f3ddae159c210764)
+
+running 2 tests
+test codex_smoke ... ignored, requires authenticated Codex and consumes quota
+Step 1 engine only. This result does not certify normal delivery.
+Step 1 engine only. This result does not certify normal delivery.
+Cancelled attempts=2 cancelled / .factory/demo/report.json
+Error: task did not complete
+test interruption_lock_and_cancellation ... ok
+
+test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+   Doc-tests factory
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+...........
+----------------------------------------------------------------------
+Ran 11 tests in 0.424s
+
+OK
+
+tests/role_sessions.py (CLI stub)
+Step 1 engine only. This result does not certify normal delivery.
+Step 1 engine only. This result does not certify normal delivery.
+Codex protocol stub: separate sessions and conditional reviews OK
+
+tests/http_flow.py (in-memory HTTP, Fake)
+Step 1 engine only. This result does not certify normal delivery.
+HTTP handler: access, replay, reviews, failure history, repair, integration OK
+Incomplete saved evidence invalidates completion OK
+
+tests/console.cjs (jsdom, Fake)
+Step 1 engine only. This result does not certify normal delivery.
+Console → review → Red → Step 1 repair → White → integration OK
+
+scripts/demo.sh (Fake)
+   Compiling factory v0.2.0 (/private/tmp/factory31.nddemn)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.14s
+     Running `/tmp/factory31.nddemn/target/debug/factory run demo-1798705761-5886 tasks/add.json fake`
+Step 1 engine only. This result does not certify normal delivery.
+Completed attempts=2 all required gates passed / .factory/demo-1798705761-5886/report.json
+[('protected', 0), ('scope', 0), ('format', 0), ('compile', 0), ('lint', 0), ('unit', 101), ('bdd', 101)]
+[('protected', 0), ('scope', 0), ('format', 0), ('compile', 0), ('lint', 0), ('unit', 0), ('bdd', 0)]
+.factory/demo-1798705761-5886/report.json
+
+tests/efficiency.py (stub)
+Step 1 engine only. This result does not certify normal delivery.
+retry, usage, gate preservation OK
+
+tests/browser.cjs (Chromium, Fake)
+127.0.0.1 - - [31/Dec/2026 17:29:40] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [31/Dec/2026 17:29:40] "GET /app.js HTTP/1.1" 200 -
+127.0.0.1 - - [31/Dec/2026 17:29:40] "POST /api HTTP/1.1" 200 -
+127.0.0.1 - - [31/Dec/2026 17:29:40] "POST /api HTTP/1.1" 200 -
+127.0.0.1 - - [31/Dec/2026 17:29:40] "POST /api HTTP/1.1" 409 -
+127.0.0.1 - - [31/Dec/2026 17:29:40] "POST /api HTTP/1.1" 200 -
+127.0.0.1 - - [31/Dec/2026 17:29:40] "POST /api HTTP/1.1" 200 -
+127.0.0.1 - - [31/Dec/2026 17:29:40] "POST /api HTTP/1.1" 200 -
+127.0.0.1 - - [31/Dec/2026 17:29:40] "POST /api HTTP/1.1" 200 -
+127.0.0.1 - - [31/Dec/2026 17:29:40] "POST /api HTTP/1.1" 200 -
+127.0.0.1 - - [31/Dec/2026 17:29:41] "POST /api HTTP/1.1" 200 -
+127.0.0.1 - - [31/Dec/2026 17:29:41] "POST /api HTTP/1.1" 200 -
+127.0.0.1 - - [31/Dec/2026 17:29:41] "POST /api HTTP/1.1" 200 -
+127.0.0.1 - - [31/Dec/2026 17:29:41] "POST /api HTTP/1.1" 200 -
+127.0.0.1 - - [31/Dec/2026 17:29:41] "POST /api HTTP/1.1" 200 -
+127.0.0.1 - - [31/Dec/2026 17:29:41] "POST /api HTTP/1.1" 200 -
+127.0.0.1 - - [31/Dec/2026 17:29:41] "POST /api HTTP/1.1" 200 -
+127.0.0.1 - - [31/Dec/2026 17:29:44] "POST /api HTTP/1.1" 200 -
+127.0.0.1 - - [31/Dec/2026 17:29:47] "POST /api HTTP/1.1" 200 -
+Step 1 engine only. This result does not certify normal delivery.
+127.0.0.1 - - [31/Dec/2026 17:29:50] "POST /api HTTP/1.1" 200 -
+127.0.0.1 - - [31/Dec/2026 17:29:53] "POST /api HTTP/1.1" 200 -
+127.0.0.1 - - [31/Dec/2026 17:29:56] "POST /api HTTP/1.1" 200 -
+127.0.0.1 - - [31/Dec/2026 17:29:59] "POST /api HTTP/1.1" 200 -
+127.0.0.1 - - [31/Dec/2026 17:30:02] "POST /api HTTP/1.1" 200 -
+127.0.0.1 - - [31/Dec/2026 17:30:05] "POST /api HTTP/1.1" 200 -
+127.0.0.1 - - [31/Dec/2026 17:30:08] "POST /api HTTP/1.1" 200 -
+127.0.0.1 - - [31/Dec/2026 17:30:11] "POST /api HTTP/1.1" 200 -
+127.0.0.1 - - [31/Dec/2026 17:30:11] "POST /api HTTP/1.1" 200 -
+127.0.0.1 - - [31/Dec/2026 17:30:11] "POST /api HTTP/1.1" 200 -
+127.0.0.1 - - [31/Dec/2026 17:30:14] "POST /api HTTP/1.1" 200 -
+
+tests/unified.py (Chromium, Codex stub)
+Step 1 engine only. This result does not certify normal delivery.
+browser e3fb8c6141dd6baa243ffa897d61ad82d3e3da4ec6e1cbf604738ff8a979496f
+
+Migration smoke on copied v0.1.0 read-only source data: diagnose migratable, migrate, diagnose compatible, migrate compatible, rollback, diagnose migratable; original config and report compared byte-for-byte.
+Initial suite failures: shared fixture budget exhausted after repeated runs; isolated ledger fixed. Shared Cargo target concurrent console test Red evidence missing; sequential re-run passed. Build script Clippy collapsible_if fixed. No gate was weakened.
+
+Final compatibility refinement and formatted sources:
+python3 tests/hardening.py: 11 tests passed.
+python3 tests/projects.py target/debug/factory: isolated; confined (exit 0).
+Packaged CLI copy migration: factory 0.2.0 build=edb29615c35342919436e4a948fe466053d48f3a65ddba34c661be623092db00; migratable → migrated → compatible → compatible (idempotent) → rolled back → migratable. Old report and candidate work/verify/keep.sqlite matched backup byte-for-byte. Old factory.json matched original byte-for-byte.
+Fake-only controlled comparison: 5 modes, 1 conditionsHash (61db0bda9b1b prefix), independent oracle success in all 5. See step3.1-eval-fake.json. No inference about live model performance.

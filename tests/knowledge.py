@@ -1,6 +1,7 @@
 import json, os, subprocess
 from pathlib import Path
-import context, engine as e, learning, evaluation
+import context, engine as e, learning, evaluation, develop
+import governance as g
 from retrieval import search
 from spec import digest
 
@@ -11,8 +12,14 @@ def run(tmp, case):
         assert len(results) == 5 and all(
             r["success"] and r["regression"] and r["repairs"] == 1 for r in results
         )
-        assert results[0]["recall"] == 0 and results[2]["impact"] == 1
-        assert not results[2]["mutation"] and results[-1]["mutation"]
+        assert results[0]["mode"] == "legacy-2.6" and results[3]["impact"] == 1
+        assert len({r["conditionsHash"] for r in results}) == 1
+        assert all(
+            r["mutation"]
+            and r["verificationStudy"]
+            == {"baselineMutationDetected": 0, "strengthenedMutationDetected": 1}
+            for r in results
+        )
         return "independent-fake-trials"
     os.chdir(tmp)
     subprocess.run(["git", "init", "-q"], check=True)
@@ -41,7 +48,14 @@ def run(tmp, case):
         config=cfg,
         spec=spec,
         seal=digest(spec),
-        approvals=[dict(phase="仕様一括", seal=digest(spec))],
+        policy=g.VERSION,
+        policyFingerprint=g.FINGERPRINT,
+        schemas=g.SCHEMAS,
+        inputs="fixture",
+        split=False,
+        pending=["仕様一括"],
+        approvals=[],
+        status="REVIEW",
         history=[
             dict(
                 id="x",
@@ -51,6 +65,7 @@ def run(tmp, case):
             )
         ],
     )
+    develop.record_approval(s, "仕様一括", "fixture")
     original = digest(s)
     manifest = dict(
         nodes=[
@@ -75,6 +90,15 @@ def run(tmp, case):
             and "B1" in p["mandatory"]["businessRules"]
             and not p["optionalChars"]
         )
+        from unittest.mock import patch
+
+        with patch.dict(e.settings, max_input_chars=10):
+            try:
+                context.packet(b, s, cfg, task, 0)
+            except ValueError:
+                pass
+            else:
+                raise AssertionError("mandatory context was truncated")
         path.write_text("fn revised() {}")
         b2 = context.build("next", s, cfg, "current.json")
         assert b2.store.get(str(path))["sha256"] != b.store.get(str(path))["sha256"]

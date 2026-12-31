@@ -99,7 +99,8 @@ print(json.dumps({"type":"turn.completed"}))
         git(root, "add", ".")
         git(root, "commit", "-qm", "initial")
         decision.write_text("unpublished")
-        cli(root, "run", "same", "codex")
+        cli(root, "run", "same", "codex", fail=True)
+        cli(root, "run", "same", "codex", "--developer-only")
         gates = json.loads(cli(root, "inspect", "baseline"))
         assert gates[2]["result"]["code"] != 0
         verify = root / ".factory/baseline/verify"

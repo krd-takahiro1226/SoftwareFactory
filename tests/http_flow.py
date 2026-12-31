@@ -24,9 +24,13 @@ def exercise(tmp):
     send("draft")
     send("tester", origin="http://other", expected=403)
     send("wrong", expected=403)
-    for phase in [0, 1, 2]:
+    for phase in [0, 1, 2, 13]:
         state = current()
-        assert state["phase"] == phase and not state["results"]
+        assert state["phase"] == phase
+        if phase < 3:
+            assert not state["results"]
+        else:
+            assert state["results"]
         decision = dict(
             project="demo",
             id=state["reviews"][-1]["id"],

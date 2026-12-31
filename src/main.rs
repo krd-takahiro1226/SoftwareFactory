@@ -11,9 +11,14 @@ fn main() -> Result<()> {
     let root = Path::new(".factory");
     match args.as_slice() {
         [op] if op == "rust-structure" => syntax::extract()?,
-        [op] if op == "--version" => println!("factory {}", env!("CARGO_PKG_VERSION")),
+        [op] if op == "--version" => println!(
+            "factory {} build={} git={}",
+            env!("CARGO_PKG_VERSION"),
+            env!("FACTORY_BUILD"),
+            env!("FACTORY_GIT")
+        ),
         [op] if op == "--help" => println!(
-            "factory --project GIT_ROOT new|init|develop|context|search|promote
+            "factory --project GIT_ROOT new|init|diagnose|migrate|rollback|develop|context|search|promote
 Developer tools: run|inspect|status|cancel|draft|serve|resume
 See factory --project --help"
         ),
@@ -65,6 +70,12 @@ See factory --project --help"
 fn project(args: &[String]) -> Result<()> {
     let bundle = tempfile::tempdir()?;
     for (name, content) in [
+        (
+            "compatibility.py",
+            include_str!("../workflow/compatibility.py"),
+        ),
+        ("budget.py", include_str!("../workflow/budget.py")),
+        ("governance.py", include_str!("../workflow/governance.py")),
         ("context.py", include_str!("../workflow/context.py")),
         ("commands.py", include_str!("../workflow/commands.py")),
         ("learning.py", include_str!("../workflow/learning.py")),

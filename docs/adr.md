@@ -38,3 +38,7 @@ QA が提案する操作列を固定の Step Definition で実行する。Cucumb
 - [GraphRAG](https://github.com/microsoft/graphrag) の関係をたどる考え方を小規模なSQLiteと決定論的な抽出に限定した。各回の再構築で失効処理を単純化する。常駐DB、LLMによる抽出、埋め込みモデルの採用は実測後に判断する。
 - [Harness Engineering](https://openai.com/index/harness-engineering/) と [StrongDM](https://factory.strongdm.ai/) を参考に、制約・独立検証を実行環境側で扱う。改善候補を適用する権限を検索系に持たせず、従来の人間決裁を維持する。
 - [Telem](https://blog.forter.dev/telem-teaching-systems-to-keep-promises/) を参考に外部から観測した操作と応答に出典を付け、仕様化を別判断にする。[Evals](https://www.anthropic.com/research/demystifying-evals-for-ai-agents) を参考に、課題・実行方式・採点入力を分け、実際の成果物を検査する。Fakeは回帰用で、モデルの能力評価には使用しない。
+
+## ADR Step 3.1　制御ポリシー、永続利用量、互換性
+
+承認のない通常開発の反映を防止するため、版付きの共通リスク・品質判定と、入力・設計テスト・実候補・証跡に結び付けた段階的決裁を導入する。意味的安全性が判断できない実差分は人間の統合レビューを要求する。必須ゲートは対応スタックと変更リスクで定義し、欠落は停止条件とする。候補のみを生成する開発者用Step 1と通常開発の完成認定は別の証跡とする。累積利用量の起動前予約を永続化し、途中終了の予約を再開時に消費済みとして扱う。リリース版と各スキーマを分離し、移行は既知設定のみを対象にし、旧証拠を保持する。検索インデックスと永続台帳を分離する。詳細は [Step 3.1](step3.1.md)。

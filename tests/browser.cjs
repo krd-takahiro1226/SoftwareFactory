@@ -42,6 +42,9 @@ async function test(){
       await page.fill('#user','テスト')
       await page.click('#approve')
     }
+    await page.locator('#review').getByText(/リリース判定/).waitFor({timeout:1800000})
+    await page.fill('#user','テスト')
+    await page.click('#approve')
     await page.locator('main small').filter({hasText:'COMPLETED'}).waitFor({timeout:1800000})
     const state=JSON.parse(fs.readFileSync(path.join(cwd,'.factory/projects/demo/project.json')))
     assert.ok(state.history.find(x=>x.packet).packet.mandatory.allowed.includes('src/lib.rs'))

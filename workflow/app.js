@@ -26,7 +26,7 @@ function evalTable(parent,trials) {
   for(const title of ['構成','取得','影響','成功','回帰検出','変異検出','介入','秒'])node(header,'th',title)
   for(const t of trials) {
     const row=node(table,'tr','')
-    for(const value of [t.mode,t.recall*100+'%',t.impact*100+'%',t.success,t.regression,t.mutation,t.human,t.seconds.toFixed(2)])node(row,'td',value)
+    for(const value of [t.mode,t.recall==null?'—':t.recall*100+'%',t.impact==null?'—':t.impact*100+'%',t.success,t.regression??'—',t.mutation??'—',t.human,t.seconds==null?'—':t.seconds.toFixed(2)])node(row,'td',value)
   }
   details(section,'試行別の利用量と判定',trials)
 }
@@ -91,7 +91,28 @@ async function load() {
     const card=node(main,'section','')
     node(card,'small',selected+' / v'+s.version+' / '+s.mode+' / '+s.status)
     node(card,'h2',s.spec.prd)
-    if(s.readonly){knowledge(main,s,trials);details(main,'仕様',s.spec);return}
+    if(s.readonly){
+      const r=s.normalReview
+      if(r) {
+        const box=node(main,'section','');box.id='review'
+        node(box,'h2',r.phase+' Review')
+        node(box,'pre','対象 '+r.id)
+        details(box,'仕様・設計・テスト・審査証跡',{spec:s.spec,design:s.design,cases:s.cases,assessment:s.assessment,config:s.config,candidate:s.candidateHash,actualRisk:s.actualRisk,results:s.results})
+        if(review) {
+          const user=node(box,'input','');user.placeholder='承認者名'
+          const comment=node(box,'input','');comment.placeholder='コメント'
+          for(const [label,status] of [['承認','APPROVED'],['修正要求','CHANGES_REQUESTED'],['却下','REJECTED']]) {
+            const b=node(box,'button',label)
+            b.onclick=async()=>{try {
+              await api({project:selected,id:r.id,user:user.value,comment:comment.value,status})
+              await load()
+            }catch(e){el('error').textContent=e.message}}
+          }
+        }
+      }
+      node(card,'p','決裁後は端末で develop --resume を実行してください。')
+      knowledge(main,s,trials);details(main,'仕様',s.spec);return
+    }
     const progress=node(card,'progress','')
     progress.max=phases.length
     progress.value=s.phase
@@ -104,7 +125,7 @@ async function load() {
       const box=node(main,'section','')
       box.id='review'
       node(box,'h2',r.type+' Review ・ '+phases[r.phase])
-      node(box,'pre','対象 '+r.hash+'\n要確認 '+s.flags.join(' / '))
+      node(box,'pre','対象 '+r.hash+'\n要確認 '+[...s.flags,...(s.actualRisk||[])].join(' / '))
       if(review){
         const form=node(box,'form','')
         for(const [id,label] of [['user','承認者名'],['comment','コメント']]){

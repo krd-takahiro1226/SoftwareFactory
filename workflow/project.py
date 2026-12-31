@@ -2,6 +2,7 @@
 import argparse
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -10,13 +11,23 @@ import uuid
 
 import engine as e
 import factory
+import governance
+import compatibility
 from spec import digest, require
 
 CONFIG = Path("factory.json")
 STATE = Path(".factory")
 COMMON = Path.home() / ".software-factory"
 GLOBAL = COMMON / "knowledge"
-RESERVED = {"context", "projects", "index", "promotions", "development"}
+RESERVED = {
+    "context",
+    "projects",
+    "index",
+    "promotions",
+    "development",
+    "migration-v1",
+    "budget",
+}
 
 
 def git(*args):
@@ -109,6 +120,7 @@ def init(version):
         json.dump(
             dict(
                 factory_version=version,
+                schemas=governance.SCHEMAS,
                 project=str(uuid.uuid4()),
                 stack=[],
                 knowledge=[],
@@ -122,7 +134,10 @@ def init(version):
 
 def configuration(version):
     cfg = e.read(safe(CONFIG))
-    require(cfg["factory_version"] == version, f"Factory {version} と互換性がありません")
+    require(
+        compatibility.classify(cfg, version) == "compatible",
+        f"Factory {version} と互換性がありません。diagnose / migrate を使用してください",
+    )
     require(str(uuid.UUID(cfg["project"])) == cfg["project"], "案件ID不正")
     return cfg
 
@@ -190,6 +205,20 @@ def knowledge(args, cfg):
     require(args.path in record["entries"], "未登録の Knowledge")
     item = dict(kind=args.kind, text=args.text.strip(), reason=args.reason.strip())
     require(item["text"] and item["reason"], "汎用化した本文と根拠が必要")
+    shared_text = item["text"] + "\n" + item["reason"]
+    require(
+        not re.search(
+            r"(?i)-----BEGIN .*PRIVATE KEY|(?:api[_ -]?key|password|secret|token)\s*[:=]\s*\S+|[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}|(?:sk-|ghp_)[A-Za-z0-9_-]{12,}",
+            shared_text,
+        ),
+        "機密情報の疑い。昇格を停止",
+    )
+    require(
+        cfg["project"] not in shared_text
+        and args.path not in shared_text
+        and str(Path.cwd()) not in shared_text,
+        "案件固有情報の昇格禁止",
+    )
     proposal = dict(
         item=item, project=record["project"], commit=record["commit"], path=args.path
     )
@@ -245,13 +274,14 @@ def execute():
     action.add_argument("--pause", action="store_true")
     action.add_argument("--revise", metavar="COMMENT")
     dev.add_argument("--split", action="store_true")
-    for name in ("new", "init"):
+    for name in ("new", "init", "diagnose", "migrate", "rollback"):
         commands.add_parser(name)
     for name in ("run", "inspect", "status", "cancel"):
         command = commands.add_parser(name)
         command.add_argument("id")
         if name == "run":
             command.add_argument("mode", choices=["fake", "codex"])
+            command.add_argument("--developer-only", action="store_true")
     search = commands.add_parser("search")
     search.add_argument("scope", choices=["project", "global"])
     search.add_argument("query")
@@ -279,6 +309,47 @@ def execute():
     )
     if args.op in ("new", "init"):
         return init(version)
+    if args.op == "diagnose":
+        cfg = e.read(safe(CONFIG))
+        print(
+            json.dumps(
+                dict(
+                    release=version,
+                    compatibility=compatibility.classify(cfg, version),
+                    configuration=cfg.get("factory_version"),
+                    schemas=cfg.get("schemas"),
+                ),
+                ensure_ascii=False,
+            )
+        )
+        return
+    if args.op in ("migrate", "rollback"):
+        import fcntl
+
+        cfg = e.read(safe(CONFIG))
+        require(
+            not (STATE / "project-id").exists()
+            or safe(STATE / "project-id").read_text() == cfg["project"],
+            "状態の案件ID不一致",
+        )
+        require(
+            subprocess.run(["git", "check-ignore", "-q", ".factory/probe"]).returncode
+            == 0,
+            ".factory/ を Git 管理対象外にしてください",
+        )
+        safe(STATE).mkdir(exist_ok=True)
+        check_tree(STATE)
+        with compatibility.lock(STATE, exclusive=True), e.lock(), (
+            STATE / ".lock"
+        ).open("a") as run_lock:
+            fcntl.flock(run_lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            operation = (
+                compatibility.migrate
+                if args.op == "migrate"
+                else compatibility.rollback
+            )
+            print(operation(safe(CONFIG), version))
+        return
     cfg = configuration(version)
     require(
         not git("ls-files", "--", ".factory")
@@ -288,12 +359,16 @@ def execute():
     )
     safe(STATE).mkdir(exist_ok=True)
     check_tree(STATE)
+    # Kept for the entire command, including a running Review Console.
+    compatibility_lock = compatibility.lock(STATE)
+    cfg = configuration(version)
     identity = STATE / "project-id"
     if not identity.exists():
         with identity.open("x") as file:
             file.write(cfg["project"])
     require(identity.read_text() == cfg["project"], "状態の案件ID不一致")
     e.settings = cfg
+    e.project_configuration = lambda: configuration(version)
     e.BIN = Path(binary)
     if args.op == "context":
         with e.lock():
@@ -304,7 +379,7 @@ def execute():
         e.BIN = Path(binary)
         if not (args.request or args.revise or args.pause or args.resume):
             require(develop.STATE.exists(), "開発要求を指定してください")
-            return develop.show(e.read(develop.STATE))
+            return develop.show(develop.checked_view(e.read(develop.STATE), cfg))
         with e.lock():
             return develop.main(args, cfg)
     if args.op in ("search", "promote"):
@@ -316,6 +391,8 @@ def execute():
         return factory.main()
     require(args.id.lower() not in RESERVED, "予約済みID")
     cmd = [binary, args.op, args.id]
+    if args.op == "run":
+        require(args.developer_only, "単体候補実行には --developer-only が必要。通常開発は develop")
     if args.op in ("run", "inspect"):
         with tempfile.TemporaryDirectory(dir=STATE) as tmp:
             path = Path(tmp) / "task.json"
