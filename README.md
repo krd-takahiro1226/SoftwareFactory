@@ -1,109 +1,154 @@
-# Verification-Driven Software Factory — Step 3.1
+# Verification-Driven Software Factory
 
-[Context Engine・Learning Engineの利用手順、構成図、機能一覧、Evalと未検証事項](docs/context.md)。検索と学習にはPython標準のSQLite FTS5を使用します。
+Software Factory は、日本語で依頼した機能を Codex に実装させ、テストで動作を確かめながら Git リポジトリに反映するローカルの開発ツールです。ターミナルから `factory` コマンドで使います。
 
-[Step 3.1 安定化・移行・保証範囲](docs/step3.1.md) を参照してください。
+たとえば「映画を登録して、未鑑賞の作品だけ表示したい」と依頼すると、まず何ができれば完成かを示す仕様案が届きます。**利用者は仕様、設計とテスト、最後に実際の変更内容を確認します。** Factory は承認と必須チェックの結果を確認し、対象のコードを更新して再検証します。Git へのコミットは利用者が行います。
 
-通常開発は [develop の利用手順](docs/develop.md) から開始してください。以下の Step 1 と Step 2 のデモは開発者向けです。
-
-Rust 製の Step 1 CLI と Python 標準ライブラリの Step 2 レビューコンソールです。作業コピーに対して実装を依頼し、別の検証用コピーで承認済みテストと品質ゲートを実行します。完了条件は必須ゲートすべての合格です。
-
-**Step 1 の過去の検証状況**　Rust 1.101.0で通常の品質チェックと[Fake Runnerのデモ](docs/demo-report.json)が合格しました。実CodexのSmoke Testも通常のMacターミナルからの実行で合格しました（63.97秒、利用者提供ログ）。[実測ログ](docs/verification.log) と [実装状況](docs/status.md) を参照してください。
-
-## 独立した Git リポジトリで使う
-
-Factory 側で `cargo install --locked --path .` を実行します。新規は `factory --project /path/to/new new`、既存は `factory --project /path/to/repo init` で導入します。[案件設定・実行・Knowledge の日本語手順](docs/projects.md) を参照してください。以降は Factory 本体の開発用デモです。
-
-## Step 2 を試す
-
-Rust の準備は下記を参照してください。Python 3.10 以上を使い、リポジトリ直下で実行します。
-
-```sh
-cargo build
-python3 workflow/factory.py draft sum '負数とゼロを含む整数を加算したい' --mode fake
-python3 workflow/factory.py serve
-```
-
-端末の URL を開き、承認用キーを入力します。キーは毎回発行され、閲覧用キーでは決裁できません。端末出力をログに残さず、エージェントにキーを渡さないでください。承認者名は自己申告です。信頼できる単一ユーザー環境でのみ使ってください。
-
-1. 要求整理、要件定義、受入仕様定義を順に確認します。要求、業務ルール、判断表、Gherkin、実行設定を確認してから、名前を入力して各工程を承認します。
-2. 条件付きレビューがなければ、Red、Step 1 の実装と修正、独立評価、統合検証まで自動進行します。ビルドに数分かかります。進行中の画面は自動更新されます。品質ゲートと Behavior Diff を開き、実行確認と推測を区別して確認してください。完了はローカル候補に対する判定です。配布や原本への反映は行いません。
-3. 却下、修正要求、入力変更、BLOCKED の場合は原因を確認し、同じ名前で修正した要求を draft に渡します。旧版は保存され、新しい版の承認が必要です。READY のまま中断した場合は `python3 workflow/factory.py resume sum` で再開します。中断中の Step 1 試行は別 ID で再実行されることがあります。
-
-fake は既存の加算サンプル専用の固定応答です。自然言語からの汎用生成には、ログイン済みの Codex CLI と利用枠を用意し、`--mode codex --task tasks/add.json` を指定します。要求・テスト・ソース・検証ログが Codex に渡ります。秘密情報は含めないでください。独自タスクには UTF-8 の正本と実装、tests/features 配下を実行する必須 bdd ゲート、既存の Cucumber ステップ定義が必要です。[仕様と制約](docs/step3.md) を確認してください。
-
-状態は `.factory/projects/名前/project.json`、過去版は同じ場所の v番号.json に保存します。候補と試行ログは results の run に対応する `.factory/実行ID/` にあります。Step 1 単体の run は承認フローの外側です。
-
-### 回帰テストと UI テスト
-
-`scripts/check.sh` は Python のルール検査を含む Cucumber も実行します。UI テストは別途、Node.js 22 以上で次を実行します。テスト用依存だけを一時ディレクトリに入れます。
-
-```sh
-cargo build
-deps=$(mktemp -d)
-npm install --prefix "$deps" jsdom playwright
-export NODE_PATH="$deps/node_modules"
-python3 tests/role_sessions.py
-node tests/console.cjs
-"$deps/node_modules/.bin/playwright" install chromium
-node tests/browser.cjs
-```
-
-role_sessions.py は Codex CLI のスタブを使います。2 本の UI テストは一時プロジェクトで承認操作を模擬し、実際の Rust CLI と Fake Runner を使います。前者は jsdom とメモリ上の HTTP、後者は Chromium とローカル HTTP で検査します。実 Codex の試験は含みません。
-
-## Macでの準備
-
-1. ターミナルでこのREADMEがあるフォルダに移動します。Finderからフォルダをターミナルにドラッグするとパスを入力できます。例は `cd ~/Desktop/趣味/softwareFactory` です。
-2. `xcode-select -p` が失敗する場合は `xcode-select --install` でビルド用のツールを導入します。
-3. [Rust公式のインストールページ](https://www.rust-lang.org/tools/install) に従い、rustupを標準設定で導入し、ターミナルを開き直します。CargoはRustのビルドとテストを担当するツールです。安定版1.89以上を使用してください。
-4. 次のコマンドを1行ずつ実行します。初回は依存ライブラリのダウンロードにネット接続が必要です。デモ結果の自動照合にはPython 3も使います。
-
-```sh
-rustup update stable
-rustup component add rustfmt clippy
-rustc --version
-cargo --version
-cargo build
-cargo fmt --all
-./scripts/check.sh
-./scripts/demo.sh
-```
-
-初回の `cargo fmt --all` はFactoryのソースを整形します。以降の `check.sh` は型検査、Lint、テスト、整形済みかの確認を行い、失敗時に停止します。FactoryのBDDだけなら `cargo test --test behavior` です。通常のテストとデモはCodexを起動しません。
-
-## 修正ループを観察する
-
-```sh
-cargo run -- run demo1 tasks/add.json fake
-cargo run -- status demo1
-```
-
-期待する動作は、初回にFakeが誤って減算を書き、成功を報告してもunitとbddが失敗することです。2回目は失敗したゲート名を含むJSONを受けて加算に直し、7ゲートすべての合格で終了します。`scripts/demo.sh` は毎回新しいIDでこの期待値を検査します。初回ビルドは数分かかる場合があります。
-
-| 場所 | 内容 |
+| 目的 | 最初にすること |
 |---|---|
-| `.factory/demo1/report.json` | 状態履歴、各試行、イベント、ゲートごとのコマンド・終了コード・出力・理由・SHA-256 |
-| `.factory/demo1/2/agent/stdin` | 失敗結果を含む修正依頼 |
-| `.factory/demo1/2/verify/` | 2回目の検証用コピーとビルド結果 |
-| `.factory/demo1/work/` | 実装成果物。元のsampleには自動反映しません |
+| Codex を使わずに仕組みを試す | [加算のデモ](#加算のデモ)で、失敗から修正までを見る |
+| 新しいアプリを作る | [通常開発の手順](#通常開発の手順)で、静的 Web アプリを作る |
+| 既存のアプリを変更する | [既存のリポジトリで使う](#既存のリポジトリで使う)で、対象と設定を確認する |
 
-実行中に別のターミナルから `target/debug/factory cancel demo1` を実行するか、Ctrl+Cで停止します。強制終了後は同じrunコマンドで再開できます。中断した試行も上限に含みます。終了済みのIDは以前の結果を返します。別の実行には新しいIDを指定してください。終了コードは完了時0、未完了時は非ゼロです。ログにはコードや機密情報が含まれ得ます。共有前に確認してください。
+## 全体構成
 
-## 設定と実Codex
+Factory 本体と、開発対象のアプリは別の Git リポジトリに置きます。本体から一度 CLI をインストールすれば、以後は `--project` で対象を切り替えられます。
 
-[tasks/add.json](tasks/add.json) を複製して編集します。パスは起動ディレクトリ基準です。
-
-- `source` は小さな実装用ディレクトリ、`approved` は検証時に重ねる正本です。両方に同じ相対ファイルを置けません。生成物、.git、秘密情報を含めず、各32 MiB以内の通常ファイルに限定してください。
-- `allowed` は編集を許可する相対ファイル名の完全一致リストです。シンボリックリンクは拒否します。
-- `gates` の各要素には一意のnameと引数配列commandを指定します。requiredとenabledは省略時trueです。必須のまま無効にするとBLOCKEDになります。内部のprotectedとscopeは常時必須です。コマンドはホストで実行されるため、信頼できる設定とコードだけを扱ってください。
-- `timeout_secs` はプロセスごと、`total_secs` は停止期間を含むタスク全体の秒数です。`max_attempts` は初回を含みます。全体で1タスク、Cargoは2ジョブです。
-- `model` がnullならCLIの既定値です。`effort` には使用モデルが対応する推論強度を指定します。nullならフラグを省略します。
-
-実行環境で `codex --version` と `codex exec --help` を確認したバージョンは0.180.0です。[非対話モード](https://developers.openai.com/codex/noninteractive/) と [CLIリファレンス](https://developers.openai.com/codex/cli/reference/) を参照してください。ログイン済みのCLIを用意し、次のコマンドは**利用枠を消費してよい場合だけ**実行します。
-
-```sh
-cargo test --test cli codex_smoke -- --ignored --exact
-cargo run -- run live1 tasks/add.json codex
+```mermaid
+flowchart TB
+    user["利用者"] -->|依頼・承認| cli["factory CLI"]
+    user -->|閲覧・承認| web["レビュー画面"]
+    subgraph factory["Factory 本体"]
+        cli --> flow["開発の進行・承認の管理（Python）"]
+        web --> flow
+        flow --> runner["実装の依頼・検証の実行（Rust）"]
+        support["Context・Learning<br/>関連資料の検索・過去の指摘の再利用"] -.-> flow
+    end
+    runner <-->|実装依頼・修正| model["Codex CLI"]
+    subgraph repo["開発対象の Git リポジトリ"]
+        config["factory.json<br/>設定と検証コマンド"]
+        app["app/<br/>アプリの実装"]
+        tests["approved/<br/>既存テストの原本"]
+        state[".factory/<br/>作業用・検証用コピー、承認記録、結果"]
+    end
+    config --> flow
+    app -->|コピー| state
+    tests -->|検証時に追加| state
+    runner -->|実装・検証| state
+    flow -->|承認・検証後に反映| app
 ```
 
-1行目は一時ディレクトリで1試行するSmoke Test、2行目は履歴を残す実タスクです。通常のMacターミナルから実行してください。既にサンドボックス内で動作しているCodexから実行すると、子Codexのapp-server初期化が権限エラーになる場合があります。実装用コピーはGit管理外でも利用できます。事前に[分離の限界](docs/architecture.md)を確認してください。
+図のフォルダ名は新規作成時の例です。Codex が編集する作業用コピーと、テストを実行する検証用コピーを分けています。`.factory/` は案件ごとにローカルで保存し、Git の管理対象から外します。
+
+## 依頼から完了まで
+
+```mermaid
+flowchart TD
+    request["日本語で依頼"] --> spec["① 仕様を確認・承認"]
+    spec --> plan["② 設計・受入テスト・検証コマンドを確認・承認"]
+    plan --> red["実装前に新しいテストが意図どおり失敗するか確認"]
+    red --> work["Codex が作業用コピーを編集"]
+    work --> check{"別コピーで必須チェックに合格？"}
+    check -->|不合格・上限内| work
+    check -->|合格| audit["別のセッションで検証漏れを評価"]
+    audit -->|問題なし| review["③ 差分と検証結果を確認・承認"]
+    review --> apply["アプリに反映して統合テスト"]
+    apply -->|合格| done["COMPLETED"]
+    apply -->|失敗| restore["元の実装に戻して停止"]
+```
+
+番号の付いた箇所が利用者の判断するタイミングです。たとえば「未鑑賞だけ表示」の場合、①で鑑賞済みの作品を隠す条件、②で両方の作品を登録して絞り込むテスト、③で実際の差分とテスト結果を確認します。変更のリスクに応じて追加の確認があります。
+
+## 加算のデモ
+
+Rust 1.89 以上、Cargo、rustfmt、Clippy、Python 3.10 以上を用意し、**この README があるディレクトリ**で実行します。初回は依存ライブラリの取得にネット接続が必要です。[Mac での準備](docs/demos.md#macでの準備)も参照してください。
+
+```sh
+scripts/demo.sh
+```
+
+このデモは図の「編集 → 必須チェック → 修正」の部分を固定応答で再現します。初回はわざと引き算を実装するため、単体テスト（`unit`）と振る舞いのテスト（`bdd`）が失敗します。2 回目に足し算に直して **7 項目すべてが終了コード 0** になれば成功です。最後に詳細レポートのパスが表示されます。
+
+## 通常開発の手順
+
+現在の対象は、ブラウザで直接開ける静的 Web アプリと、標準入力を読んで正常終了する既存の Python・Node.js スクリプトです。専用サーバー、独自ビルド、外部通信が必要な Web アプリには対応していません。
+
+**実行前に**、仕様の作成から Codex の利用枠を消費し、要求、コード、テスト、ログがモデルに渡ることを確認してください。検証コマンドは自分の OS 権限で動きます。秘密情報を含まない、信頼できるコードと設定だけを扱ってください。[検証と分離の限界](docs/architecture.md#信頼境界)
+
+### 1. Factory をインストールする
+
+Rust 1.89 以上と Cargo、Git、Python 3.10 以上（SQLite FTS5 の trigram 対応）、Node.js 22 以上と npm、ログイン済みの Codex CLI を用意します。Factory 本体のルートで実行します。
+
+```sh
+cargo install --locked --path .
+factory --version
+```
+
+通常開発では必要に応じて Cucumber.js と Playwright を `~/.software-factory/verification` に導入します。Web の検証には Chromium もダウンロードします。
+
+### 2. 新しいアプリを作って依頼する
+
+まだ存在しないパスを指定します。`new` が Git リポジトリと初期設定を作ります。
+
+```sh
+factory --project ~/movies new
+factory --project ~/movies develop '映画を登録し、鑑賞済みに切り替え、未鑑賞の作品だけを表示できる日本語の静的Webアプリがほしい'
+```
+
+### 3. 仕様を確認し、開発を進める
+
+初回は仕様案を表示して停止します。要求（R）、業務ルール（B）、非機能要件（N）、受入条件（A）を読み、依頼した動作が受入条件に含まれるか確認します。次のコマンドでレビューに進みます。
+
+```sh
+factory --project ~/movies develop --resume
+```
+
+Mac ではダイアログ、ほかの環境では対話端末で判断します。レビュー待ちで停止したら、同じ `--resume` で続けます。反映中は対象ファイルを編集しないでください。
+
+| 状況 | 操作 |
+|---|---|
+| 現在の状態だけ見たい | `factory --project ~/movies develop` |
+| 仕様を直したい | `factory --project ~/movies develop --revise '絞り込みを解除すると全作品に戻ることも確認する'` |
+| `BLOCKED` で停止した | 表示された原因を解消してから `--resume`。入力が変わった場合は再提案・再承認が必要 |
+
+### 4. 完成した変更を確認する
+
+`COMPLETED` になったら、`~/movies/app/` の実装と Git の変更一覧を確認します。新規ファイルも確認し、次の依頼の前に必要な変更をコミットしてください。
+
+```sh
+git -C ~/movies status --short
+git -C ~/movies diff
+```
+
+受入条件ごとのテスト結果、独立評価、統合結果は `~/movies/.factory/development/current.json` に残ります。[結果の読み方と再開方法](docs/develop.md)
+
+## 既存のリポジトリで使う
+
+インストール後、導入先の Git ルートを指定して初回のみ実行します。以下の `~/existing` は実際のパスに置き換えてください。
+
+```sh
+factory --project ~/existing init
+```
+
+`init` は設定とディレクトリを作り、`.gitignore` に追記します。既存コードは移動しません。[案件設定の例](docs/projects.md#案件ごとの実行設定)に沿って `factory.json` の `task` を確認します。
+
+| 項目 | 指定するもの |
+|---|---|
+| `source` / `approved` | 実装とテスト原本を置く別々のサブディレクトリ。重ねたときにファイル名が衝突しないようにする |
+| `allowed` | 編集を許可するファイルの `source` からの相対パス |
+| `gates` | 変更後も合格する必要がある既存テストなどのコマンド |
+
+既存テストの合格を確認し、設定と入力をコミットしてから `factory --project ~/existing develop '変更したい内容'` で依頼します。以降のレビューと結果確認は新規の場合と同じです。
+
+## 詳細資料
+
+資料中の Step は Factory の開発段階を示します。通常の利用は `develop` から始められます。
+
+| 調べたいこと | 資料 |
+|---|---|
+| 分割レビュー、中断・再開、対応範囲 | [通常開発](docs/develop.md) |
+| 案件別の設定、知識の検索と共有 | [複数の Git プロジェクト](docs/projects.md) |
+| 実装・修正の仕組み（Step 1）、レビュー画面（Step 2） | [本体の開発とデモ](docs/demos.md) |
+| Context・Learning の構成と評価（Step 3） | [検索・学習・評価](docs/context.md) |
+| 利用上限、旧版からの移行（Step 3.1） | [運用と移行](docs/step3.1.md) |
+| 内部構造、設計判断、検証済みの範囲 | [検証境界](docs/architecture.md)・[ADR](docs/adr.md)・[実装状況](docs/status.md) |

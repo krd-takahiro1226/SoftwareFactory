@@ -88,7 +88,7 @@ factory --project "$p" serve --port 8765
 # READY で中断した場合は factory --project "$p" resume order
 ```
 
-[レビュー手順](../README.md#step-2-を試す)に従ってください。Step 2 の bdd は tests/features/factory_generated.feature を実行し、[既存の Red と成功行の形式](architecture.md)を満たす必要があります。上記の behave 例は Step 1 用です。別形式のランナーには出力の変換が必要です。fake は Rust 加算デモ専用です。
+[レビュー手順](demos.md#step-2-を試す)に従ってください。Step 2 の bdd は tests/features/factory_generated.feature を実行し、[既存の Red と成功行の形式](architecture.md)を満たす必要があります。上記の behave 例は Step 1 用です。別形式のランナーには出力の変換が必要です。fake は Rust 加算デモ専用です。
 
 ## Knowledge の検索と昇格
 

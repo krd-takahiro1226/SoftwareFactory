@@ -59,7 +59,7 @@ python3 tests/unified.py
 cargo install --locked --path .
 ```
 
-[通常開発の手順](develop.md)と[独立案件の初期設定](projects.md)を参照。Fakeの一連の流れはREADMEの draft sum と serve で手動でも再現可能。ブラウザテストは一時コピーで却下・修正要求を試し、要求整理、要件、受入を模擬承認する。初回減算のunit・bdd失敗、次回加算、独立評価、統合7ゲート、改善案、R1からB1への遷移を確認する。実利用者の決裁は代行しない。
+[通常開発の手順](develop.md)と[独立案件の初期設定](projects.md)を参照。Fakeの一連の流れは[レビュー画面のデモ](demos.md#step-2-を試す)の draft sum と serve で手動でも再現可能。ブラウザテストは一時コピーで却下・修正要求を試し、要求整理、要件、受入を模擬承認する。初回減算のunit・bdd失敗、次回加算、独立評価、統合7ゲート、改善案、R1からB1への遷移を確認する。実利用者の決裁は代行しない。
 
 ```sh
 factory --project "$repo" develop '要求本文'

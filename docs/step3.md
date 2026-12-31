@@ -2,7 +2,7 @@
 
 ## 現在の契約
 
-- 入口は README の draft、serve、resume。CLI から承認操作は提供しない。レビュー用キーはプロセスごとに再発行する。
+- 入口は[レビュー画面のデモ](demos.md#step-2-を試す)の draft、serve、resume。CLI から承認操作は提供しない。レビュー用キーはプロセスごとに再発行する。
 - `workflow/spec.py` がスキーマとポリシー、`workflow/engine.py` が工程と永続化、`workflow/factory.py` が HTTP 境界。全工程の番号は PHASES の 0 始まりの添字。工程の順序を変更するときは保存データの移行が必要。
 - `project.json` は project ディレクトリ名、version、成果物 ID で追跡する。spec は承認対象。results は実測値、evaluation は独立評価、verified は統合時のシナリオ実行確認。変更時に元 ID を維持しないと削除と追加として表示される。
 - `inspect` は Step 1 の保護・範囲検査と外部ゲートを再利用する。正式な完了判定は Step 2 の COMPLETED。保存済みの履歴と作業コピーを一緒に保全する。テストやビルドの出力には秘密情報が含まれ得る。
