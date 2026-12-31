@@ -127,6 +127,21 @@ print('{"type":"turn.completed"}')
         assert s["cases"]["A1"][-1] == ["exact", "button", "done"]
     assert s["status"] == "COMPLETED" and s["coverage"]["R1"] == "合格"
     assert "application/json" in s["integration"][-1]["result"]["stdout"]
+    subprocess.run(["git", "add", "app", "factory.json"], check=True)
+    subprocess.run(
+        [
+            "git",
+            "-c",
+            "user.name=Test",
+            "-c",
+            "user.email=test@example.invalid",
+            "commit",
+            "-qm",
+            "delivery",
+        ],
+        check=True,
+    )
+    assert d.checked_view(s, cfg)["status"] == "COMPLETED"
     with patch.object(e, "session", return_value=d.SAMPLE):
         next_state = d.draft(cfg, "追加", False, s)
     assert not next_state["approvals"]

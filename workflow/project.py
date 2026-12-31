@@ -159,8 +159,20 @@ def task(cfg):
         + "\nStack: "
         + json.dumps(cfg["stack"], ensure_ascii=False)
     )
+    import context
+
+    data["goal"] += "\nSnapshot commit: " + (context.head() or "uncommitted")
     controls = {
-        k: cfg[k] for k in ("roles", "mandatory_rules", "context_chars") if k in cfg
+        k: cfg[k]
+        for k in (
+            "roles",
+            "mandatory_rules",
+            "context_chars",
+            "max_input_chars",
+            "budgets",
+            "knowledge",
+        )
+        if k in cfg
     }
     if controls:
         data["goal"] += "\nFactory policy digest " + digest(controls)

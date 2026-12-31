@@ -83,6 +83,12 @@ def run(tmp, case):
         "db", s, cfg, "current.json", {"x.knowledge.json": json.dumps(manifest)}
     )
     if case == "context":
+        try:
+            context.build("stale", s, cfg, "current.json", ("different-commit", {}))
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("stale knowledge accepted")
         p = context.packet(b, s, cfg, task, 0)
         assert (
             p["mandatory"]["goal"] == "add"

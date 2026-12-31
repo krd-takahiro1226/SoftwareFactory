@@ -5,7 +5,7 @@
     "recall": 0.75,
     "impact": 0.0,
     "success": 1,
-    "seconds": 1.8902760420460254,
+    "seconds": 6.841197417117655,
     "contextChars": 274,
     "conditions": {
       "startCommit": "8dae429857088d539939eb5c5f2ce9ee770aac97",
@@ -37,9 +37,9 @@
       "runner": "fake",
       "retryModel": null,
       "budgets": {},
-      "policy": "9144041b10997fac8ec43401768ee2a8e89f3583254f43ffbe875e61b0cf5b5c"
+      "policy": "725146892db53ef60a084c80aaa84a21516101df375e0109e4a5ecb4d4cab11f"
     },
-    "conditionsHash": "61db0bda9b1b67f7464b12bd3176876f28d696d236157f6a2c56ebe8795f1ed9",
+    "conditionsHash": "812b6840d06198f3f7ee1f8a16b51767f38f4199fdfa158e21014e0c1981e7c4",
     "jitAvailable": false,
     "category": "factory",
     "status": "COMPLETED",
@@ -67,7 +67,7 @@
         "effort": null,
         "retry": 1,
         "usage": null,
-        "elapsed_ms": 0,
+        "elapsed_ms": 3,
         "failed": [],
         "usd": null
       }
@@ -87,7 +87,7 @@
     "recall": 0.75,
     "impact": 0.0,
     "success": 1,
-    "seconds": 1.3650276251137257,
+    "seconds": 9.673651415854692,
     "contextChars": 1952,
     "conditions": {
       "startCommit": "8dae429857088d539939eb5c5f2ce9ee770aac97",
@@ -119,9 +119,9 @@
       "runner": "fake",
       "retryModel": null,
       "budgets": {},
-      "policy": "9144041b10997fac8ec43401768ee2a8e89f3583254f43ffbe875e61b0cf5b5c"
+      "policy": "725146892db53ef60a084c80aaa84a21516101df375e0109e4a5ecb4d4cab11f"
     },
-    "conditionsHash": "61db0bda9b1b67f7464b12bd3176876f28d696d236157f6a2c56ebe8795f1ed9",
+    "conditionsHash": "812b6840d06198f3f7ee1f8a16b51767f38f4199fdfa158e21014e0c1981e7c4",
     "jitAvailable": true,
     "category": "factory",
     "status": "COMPLETED",
@@ -169,7 +169,7 @@
     "recall": 1.0,
     "impact": 0.0,
     "success": 1,
-    "seconds": 1.276439000153914,
+    "seconds": 2.5041490830481052,
     "contextChars": 2122,
     "conditions": {
       "startCommit": "8dae429857088d539939eb5c5f2ce9ee770aac97",
@@ -201,9 +201,9 @@
       "runner": "fake",
       "retryModel": null,
       "budgets": {},
-      "policy": "9144041b10997fac8ec43401768ee2a8e89f3583254f43ffbe875e61b0cf5b5c"
+      "policy": "725146892db53ef60a084c80aaa84a21516101df375e0109e4a5ecb4d4cab11f"
     },
-    "conditionsHash": "61db0bda9b1b67f7464b12bd3176876f28d696d236157f6a2c56ebe8795f1ed9",
+    "conditionsHash": "812b6840d06198f3f7ee1f8a16b51767f38f4199fdfa158e21014e0c1981e7c4",
     "jitAvailable": true,
     "category": "factory",
     "status": "COMPLETED",
@@ -251,7 +251,7 @@
     "recall": 1.0,
     "impact": 1.0,
     "success": 1,
-    "seconds": 1.2939238329418004,
+    "seconds": 1.4879103749990463,
     "contextChars": 3725,
     "conditions": {
       "startCommit": "8dae429857088d539939eb5c5f2ce9ee770aac97",
@@ -283,9 +283,9 @@
       "runner": "fake",
       "retryModel": null,
       "budgets": {},
-      "policy": "9144041b10997fac8ec43401768ee2a8e89f3583254f43ffbe875e61b0cf5b5c"
+      "policy": "725146892db53ef60a084c80aaa84a21516101df375e0109e4a5ecb4d4cab11f"
     },
-    "conditionsHash": "61db0bda9b1b67f7464b12bd3176876f28d696d236157f6a2c56ebe8795f1ed9",
+    "conditionsHash": "812b6840d06198f3f7ee1f8a16b51767f38f4199fdfa158e21014e0c1981e7c4",
     "jitAvailable": true,
     "category": "factory",
     "status": "COMPLETED",
@@ -313,7 +313,7 @@
         "effort": null,
         "retry": 1,
         "usage": null,
-        "elapsed_ms": 0,
+        "elapsed_ms": 1,
         "failed": [],
         "usd": null
       }
@@ -333,7 +333,7 @@
     "recall": 1.0,
     "impact": 1.0,
     "success": 1,
-    "seconds": 1.255114708095789,
+    "seconds": 1.960418957984075,
     "contextChars": 3725,
     "conditions": {
       "startCommit": "8dae429857088d539939eb5c5f2ce9ee770aac97",
@@ -365,9 +365,9 @@
       "runner": "fake",
       "retryModel": null,
       "budgets": {},
-      "policy": "9144041b10997fac8ec43401768ee2a8e89f3583254f43ffbe875e61b0cf5b5c"
+      "policy": "725146892db53ef60a084c80aaa84a21516101df375e0109e4a5ecb4d4cab11f"
     },
-    "conditionsHash": "61db0bda9b1b67f7464b12bd3176876f28d696d236157f6a2c56ebe8795f1ed9",
+    "conditionsHash": "812b6840d06198f3f7ee1f8a16b51767f38f4199fdfa158e21014e0c1981e7c4",
     "jitAvailable": true,
     "category": "factory",
     "status": "COMPLETED",

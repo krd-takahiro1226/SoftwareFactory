@@ -349,6 +349,9 @@ class Builder:
 def build(db, state, cfg, ref, entries=None):
     store = Store(db)
     commit = head()
+    if isinstance(entries, tuple):
+        pinned_commit, entries = entries
+        require(pinned_commit == commit, "Knowledge取得時からHEADが変更されました")
     b = Builder(store, commit)
     b.intent(state, ref)
     source = e.tree(cfg["source"])
@@ -575,7 +578,8 @@ def entries(settings):
         return {}
     import project
 
-    return project.index(settings)["entries"]
+    record = project.index(settings)
+    return record["commit"], record["entries"]
 
 
 def summary(state, cfg, ref, settings):

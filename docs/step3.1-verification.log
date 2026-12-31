@@ -301,3 +301,7 @@ python3 tests/hardening.py: 11 tests passed.
 python3 tests/projects.py target/debug/factory: isolated; confined (exit 0).
 Packaged CLI copy migration: factory 0.2.0 build=edb29615c35342919436e4a948fe466053d48f3a65ddba34c661be623092db00; migratable → migrated → compatible → compatible (idempotent) → rolled back → migratable. Old report and candidate work/verify/keep.sqlite matched backup byte-for-byte. Old factory.json matched original byte-for-byte.
 Fake-only controlled comparison: 5 modes, 1 conditionsHash (61db0bda9b1b prefix), independent oracle success in all 5. See step3.1-eval-fake.json. No inference about live model performance.
+
+Final freshness refinement: bound current draft to HEAD and committed Knowledge content, reject HEAD change between Git blob retrieval and snapshot build. Added stale-commit and pending-approval tests. python3 tests/hardening.py: 12 passed.
+Clean rebuild from Git commit d45bec66e1f87e51ce7b9e639e870f6e45a07651: cargo build --locked, scripts/check.sh (46 scenarios / 128 steps, 11 hardening tests), clean worktree. CLI build SHA edb29615c35342919436e4a948fe466053d48f3a65ddba34c661be623092db00.
+Freshness follow-up: packaged Multi-Project test isolated/confined; hardened test 12/12; normal Chromium BDD and completion after committing delivered app passed. Final Fake conditionsHash 812b6840d06198f3f7ee1f8a16b51767f38f4199fdfa158e21014e0c1981e7c4, all five shared the same comparison conditions; no live model.

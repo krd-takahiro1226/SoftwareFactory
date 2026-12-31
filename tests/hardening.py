@@ -191,6 +191,36 @@ class Hardening(unittest.TestCase):
             finally:
                 os.chdir(cwd)
 
+    def test_pending_approval_is_bound_to_start_commit(self):
+        cwd = Path.cwd()
+        with tempfile.TemporaryDirectory() as tmp:
+            os.chdir(tmp)
+            try:
+                subprocess.run(["git", "init", "-q"], check=True)
+                project.init("0.2.0")
+                cfg = e.read(project.CONFIG)
+                develop.ROOT.mkdir(parents=True)
+                with patch.object(e, "session", return_value=develop.SAMPLE):
+                    state = develop.draft(cfg, "登録", False, {})
+                subprocess.run(
+                    [
+                        "git",
+                        "-c",
+                        "user.name=Test",
+                        "-c",
+                        "user.email=test@example.invalid",
+                        "commit",
+                        "--allow-empty",
+                        "-qm",
+                        "change HEAD",
+                    ],
+                    check=True,
+                )
+                with self.assertRaises(ValueError):
+                    develop.guard(state, cfg)
+            finally:
+                os.chdir(cwd)
+
     def test_learning_lifecycle_advisory_only(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(
             learning, "LEDGER", Path(tmp) / "learning.json"

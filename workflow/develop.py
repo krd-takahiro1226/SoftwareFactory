@@ -61,7 +61,20 @@ def snapshot(cfg):
     )
     for path in (source, approved):
         project.check_tree(path, inputs=True)
-    return dict(config=digest(cfg), **e.inputs(cfg["task"]))
+    import context
+
+    commit = context.head()
+    entries = context.entries(cfg)
+    if isinstance(entries, tuple):
+        require(entries[0] == commit, "Knowledgeと入力コミット不一致")
+        knowledge = digest(entries[1])
+    else:
+        knowledge = digest(entries)
+    result = dict(
+        config=digest(cfg), commit=commit, knowledge=knowledge, **e.inputs(cfg["task"])
+    )
+    require(context.head() == commit, "入力取得中にHEAD変更")
+    return result
 
 
 def draft(cfg, request, split, old):
@@ -818,6 +831,7 @@ def checked_view(s, cfg):
         require(
             s["baseline"]["approved"] == digest(e.tree(cfg["task"]["approved"])), "正本変更"
         )
+        require(snapshot(cfg)["knowledge"] == s["baseline"]["knowledge"], "Knowledge変更")
         prepared_approval(s, cfg)
         verify_inputs(s)
         require(
@@ -898,6 +912,12 @@ def deliver(s, cfg):
         evidence(s, s["integration"])
         budget.check(s, cfg)
         verify_inputs(s)
+        current = snapshot(cfg)
+        require(
+            current["commit"] == s["baseline"]["commit"]
+            and current["knowledge"] == s["baseline"]["knowledge"],
+            "統合中のHEAD・Knowledge変更",
+        )
         require(
             e.candidate_hash(target) == s["candidateHash"]
             and digest(e.tree(cfg["task"]["approved"])) == s["baseline"]["approved"]
