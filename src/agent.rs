@@ -9,6 +9,8 @@ pub struct Run {
     pub output: Output,
     pub session: Option<String>,
     pub usage: Vec<Value>,
+    #[serde(default)]
+    pub elapsed_ms: Option<u64>,
     pub events: Vec<Value>,
 }
 
@@ -41,7 +43,17 @@ impl Runner for Codex {
         .into_iter()
         .map(String::from)
         .collect::<Vec<_>>();
-        for (flag, value) in [("--model", &r.task.model), ("--effort", &r.task.effort)] {
+        let retry = r
+            .log
+            .parent()
+            .and_then(Path::file_name)
+            .is_some_and(|n| n != "1");
+        let model = if retry && r.task.retry_model.is_some() {
+            &r.task.retry_model
+        } else {
+            &r.task.model
+        };
+        for (flag, value) in [("--model", model), ("--effort", &r.task.effort)] {
             if let Some(value) = value {
                 args.extend([flag.into(), value.clone()]);
             }

@@ -1,0 +1,222 @@
+[
+  {
+    "mode": "minimal",
+    "runner": "fake",
+    "recall": 0.0,
+    "impact": 0.0,
+    "success": 1,
+    "regression": 1,
+    "mutation": 0,
+    "seconds": 6.744826458161697,
+    "contextChars": 844,
+    "category": "factory",
+    "status": "COMPLETED",
+    "agents": 2,
+    "repairs": 1,
+    "human": 0,
+    "events": [
+      {
+        "role": "Developer",
+        "mode": "fake",
+        "model": null,
+        "effort": null,
+        "retry": 0,
+        "usage": null,
+        "elapsed_ms": 1,
+        "failed": [
+          "unit"
+        ],
+        "usd": null
+      },
+      {
+        "role": "Developer",
+        "mode": "fake",
+        "model": null,
+        "effort": null,
+        "retry": 1,
+        "usage": null,
+        "elapsed_ms": 0,
+        "failed": [],
+        "usd": null
+      }
+    ],
+    "verified": 0,
+    "integration": []
+  },
+  {
+    "mode": "files",
+    "runner": "fake",
+    "recall": 0.25,
+    "impact": 0.0,
+    "success": 1,
+    "regression": 1,
+    "mutation": 0,
+    "seconds": 14.483374124858528,
+    "contextChars": 1018,
+    "category": "factory",
+    "status": "COMPLETED",
+    "agents": 2,
+    "repairs": 1,
+    "human": 0,
+    "events": [
+      {
+        "role": "Developer",
+        "mode": "fake",
+        "model": null,
+        "effort": null,
+        "retry": 0,
+        "usage": null,
+        "elapsed_ms": 0,
+        "failed": [
+          "unit"
+        ],
+        "usd": null
+      },
+      {
+        "role": "Developer",
+        "mode": "fake",
+        "model": null,
+        "effort": null,
+        "retry": 1,
+        "usage": null,
+        "elapsed_ms": 0,
+        "failed": [],
+        "usd": null
+      }
+    ],
+    "verified": 0,
+    "integration": []
+  },
+  {
+    "mode": "hybrid",
+    "runner": "fake",
+    "recall": 1.0,
+    "impact": 1.0,
+    "success": 1,
+    "regression": 1,
+    "mutation": 0,
+    "seconds": 17.367077415809035,
+    "contextChars": 2361,
+    "category": "factory",
+    "status": "COMPLETED",
+    "agents": 2,
+    "repairs": 1,
+    "human": 0,
+    "events": [
+      {
+        "role": "Developer",
+        "mode": "fake",
+        "model": null,
+        "effort": null,
+        "retry": 0,
+        "usage": null,
+        "elapsed_ms": 0,
+        "failed": [
+          "unit"
+        ],
+        "usd": null
+      },
+      {
+        "role": "Developer",
+        "mode": "fake",
+        "model": null,
+        "effort": null,
+        "retry": 1,
+        "usage": null,
+        "elapsed_ms": 0,
+        "failed": [],
+        "usd": null
+      }
+    ],
+    "verified": 0,
+    "integration": []
+  },
+  {
+    "mode": "vector",
+    "runner": "fake",
+    "recall": 1.0,
+    "impact": 1.0,
+    "success": 1,
+    "regression": 1,
+    "mutation": 0,
+    "seconds": 16.344902167096734,
+    "contextChars": 2361,
+    "category": "factory",
+    "status": "COMPLETED",
+    "agents": 2,
+    "repairs": 1,
+    "human": 0,
+    "events": [
+      {
+        "role": "Developer",
+        "mode": "fake",
+        "model": null,
+        "effort": null,
+        "retry": 0,
+        "usage": null,
+        "elapsed_ms": 13,
+        "failed": [
+          "unit"
+        ],
+        "usd": null
+      },
+      {
+        "role": "Developer",
+        "mode": "fake",
+        "model": null,
+        "effort": null,
+        "retry": 1,
+        "usage": null,
+        "elapsed_ms": 0,
+        "failed": [],
+        "usd": null
+      }
+    ],
+    "verified": 0,
+    "integration": []
+  },
+  {
+    "mode": "improved",
+    "runner": "fake",
+    "recall": 1.0,
+    "impact": 1.0,
+    "success": 1,
+    "regression": 1,
+    "mutation": 1,
+    "seconds": 34.27565800002776,
+    "contextChars": 2523,
+    "category": "factory",
+    "status": "COMPLETED",
+    "agents": 2,
+    "repairs": 1,
+    "human": 0,
+    "events": [
+      {
+        "role": "Developer",
+        "mode": "fake",
+        "model": null,
+        "effort": null,
+        "retry": 0,
+        "usage": null,
+        "elapsed_ms": 0,
+        "failed": [
+          "unit"
+        ],
+        "usd": null
+      },
+      {
+        "role": "Developer",
+        "mode": "fake",
+        "model": null,
+        "effort": null,
+        "retry": 1,
+        "usage": null,
+        "elapsed_ms": 0,
+        "failed": [],
+        "usd": null
+      }
+    ],
+    "verified": 0,
+    "integration": []
+  }
+]

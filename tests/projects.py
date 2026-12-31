@@ -113,6 +113,21 @@ print(json.dumps({"type":"turn.completed"}))
         state = root / ".factory/projects/same/project.json"
         states.append(json.loads(state.read_text()))
         assert states[-1]["spec"]["request"] == name
+        info = json.loads(
+            cli(
+                root,
+                "context",
+                "get_related_tests",
+                "app/" + filename,
+                "--name",
+                "same",
+            )
+        )
+        assert any(r["id"] == "S1" for r in info["results"])
+        assert info["commit"] == git(root, "rev-parse", "HEAD")
+        (root / "app/marker").write_text("different")
+        cli(root, "context", "graph", "--name", "same", fail=True)
+        (root / "app/marker").write_text(name)
         assert git(root, "check-ignore", ".factory/same/report.json")
         assert not (root / "workflow").exists() and not (root / "Cargo.toml").exists()
         (hit,) = json.loads(cli(root, "search", "project", ""))

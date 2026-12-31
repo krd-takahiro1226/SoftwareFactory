@@ -16,8 +16,13 @@ def fails(fn):
 
 
 def run(path, case):
+    if case in ("context", "inference", "impact", "learning", "backfill", "evaluation"):
+        import knowledge
+
+        return knowledge.run(path.parent, case)
     if case == "unified":
         import unified
+
         unified.run(path.parent)
         return "reviewed-delivery"
     config = e.read(Path("tasks/add.json"))

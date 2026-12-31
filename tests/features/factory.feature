@@ -85,3 +85,16 @@ Feature: Only verified work can be delivered
   Scenario: Unified development binds human review to tested delivery
     Given a workflow case unified
     Then the workflow enforces reviewed-delivery
+
+  Scenario Outline: Knowledge supports development without changing approval authority
+    Given a workflow case <case>
+    Then the workflow enforces <outcome>
+
+    Examples:
+      | case        | outcome                  |
+      | context     | mandatory-and-fresh      |
+      | inference   | unconfirmed              |
+      | impact      | linked-spec-and-test     |
+      | learning    | proposals-only           |
+      | backfill    | approved-spec-preserved  |
+      | evaluation  | independent-fake-trials  |

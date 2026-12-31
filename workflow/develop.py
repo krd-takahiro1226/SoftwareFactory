@@ -460,7 +460,6 @@ def prepare(s, cfg):
             [
                 task["goal"],
                 design,
-                qa,
                 "Implement all approved acceptance cases. Do not write tests or build outputs.",
             ],
             ensure_ascii=False,

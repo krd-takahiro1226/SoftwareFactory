@@ -1,3 +1,4 @@
+mod syntax;
 use anyhow::{Result, bail, ensure};
 use factory::{State, agent, directory, execute, process::INTERRUPTED, read};
 use std::{env, fs, path::Path, sync::atomic::Ordering};
@@ -9,9 +10,10 @@ fn main() -> Result<()> {
     }
     let root = Path::new(".factory");
     match args.as_slice() {
+        [op] if op == "rust-structure" => syntax::extract()?,
         [op] if op == "--version" => println!("factory {}", env!("CARGO_PKG_VERSION")),
         [op] if op == "--help" => println!(
-            "factory --project GIT_ROOT new|init|develop|search|promote
+            "factory --project GIT_ROOT new|init|develop|context|search|promote
 Developer tools: run|inspect|status|cancel|draft|serve|resume
 See factory --project --help"
         ),
@@ -63,6 +65,11 @@ See factory --project --help"
 fn project(args: &[String]) -> Result<()> {
     let bundle = tempfile::tempdir()?;
     for (name, content) in [
+        ("context.py", include_str!("../workflow/context.py")),
+        ("commands.py", include_str!("../workflow/commands.py")),
+        ("learning.py", include_str!("../workflow/learning.py")),
+        ("retrieval.py", include_str!("../workflow/retrieval.py")),
+        ("evaluation.py", include_str!("../workflow/evaluation.py")),
         ("project.py", include_str!("../workflow/project.py")),
         ("develop.py", include_str!("../workflow/develop.py")),
         ("factory.py", include_str!("../workflow/factory.py")),

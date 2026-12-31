@@ -28,7 +28,19 @@ def dispatch(payload, can_review):
                     if not e.check(state):
                         e.write(path, state)
             data[path.parent.name] = state
-        return dict(projects=data, phases=PHASES, review=can_review)
+        current = Path(".factory/development/current.json")
+        if current.exists():
+            d = e.read(current)
+            data["通常開発"] = dict(
+                d, phase=0, spec=dict(d["spec"], prd=d["request"]), readonly=True
+            )
+        result = Path(".factory/context/eval.json")
+        return dict(
+            projects=data,
+            phases=PHASES,
+            review=can_review,
+            trials=e.read(result) if result.exists() else [],
+        )
     require(can_review, "閲覧専用です")
     require(set(payload) == {"project", "id", "status", "user", "comment"}, "入力不正")
     path = project(payload["project"])

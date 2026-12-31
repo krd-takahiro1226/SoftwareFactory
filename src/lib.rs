@@ -29,6 +29,8 @@ pub struct Task {
     pub model: Option<String>,
     pub effort: Option<String>,
     pub gates: Vec<Gate>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub retry_model: Option<String>,
 }
 
 fn yes() -> bool {
@@ -232,13 +234,15 @@ fn drive(
         report.enter(dir, Implementing, "")?;
         let log = dir.join(report.attempts.len().to_string());
         fs::create_dir(&log)?;
-        let run = runner.run(Request {
+        let start = Instant::now();
+        let mut run = runner.run(Request {
             task,
             work,
             log: &log.join("agent"),
             prompt,
             control,
         })?;
+        run.elapsed_ms = Some(start.elapsed().as_millis() as u64);
         let failed = run.output.code != Some(0) || run.output.reason.is_some();
         let unavailable = run
             .output

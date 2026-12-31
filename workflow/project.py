@@ -16,7 +16,7 @@ CONFIG = Path("factory.json")
 STATE = Path(".factory")
 COMMON = Path.home() / ".software-factory"
 GLOBAL = COMMON / "knowledge"
-RESERVED = {"projects", "index", "promotions", "development"}
+RESERVED = {"context", "projects", "index", "promotions", "development"}
 
 
 def git(*args):
@@ -144,6 +144,11 @@ def task(cfg):
         + "\nStack: "
         + json.dumps(cfg["stack"], ensure_ascii=False)
     )
+    controls = {
+        k: cfg[k] for k in ("roles", "mandatory_rules", "context_chars") if k in cfg
+    }
+    if controls:
+        data["goal"] += "\nFactory policy digest " + digest(controls)
     return data
 
 
@@ -230,6 +235,9 @@ def execute():
     parser = argparse.ArgumentParser(prog="factory --project")
     parser.add_argument("root", type=Path)
     commands = parser.add_subparsers(dest="op", required=True)
+    import commands as extra
+
+    extra.parser(commands)
     dev = commands.add_parser("develop", help="通常開発。要求を省略すると状況表示")
     action = dev.add_mutually_exclusive_group()
     action.add_argument("request", nargs="?")
@@ -285,8 +293,14 @@ def execute():
         with identity.open("x") as file:
             file.write(cfg["project"])
     require(identity.read_text() == cfg["project"], "状態の案件ID不一致")
+    e.settings = cfg
+    e.BIN = Path(binary)
+    if args.op == "context":
+        with e.lock():
+            return extra.execute(args, cfg)
     if args.op == "develop":
         import develop
+
         e.BIN = Path(binary)
         if not (args.request or args.revise or args.pause or args.resume):
             require(develop.STATE.exists(), "開発要求を指定してください")

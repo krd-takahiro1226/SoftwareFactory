@@ -31,3 +31,10 @@
 旧版のレビューを途中で変更すると進行中の版と決裁対象が食い違うため、project の develop に専用の状態遷移を追加した。Step 2 のセッション、ロック、入力ハッシュ、Step 1 呼び出しと検証関数を共有する。人間の決裁は仕様案の確定前と必要時の統合前に置く。工程の選択や承認用引数を外側のモデルに渡さない。
 
 QA が提案する操作列を固定の Step Definition で実行する。Cucumber の JSON と各操作の結果が揃うことを要求し、終了コードだけの成功を防ぐ。既存ゲートの後に必須の受入ゲートを追加する。作業ツリーの変更検知と復旧を単純にするため source 単位で退避し、反映後にも隔離コピーで全ゲートを再実行する。
+
+## Step 3　探索と学習を検証から分離
+
+- [Context Engineering](https://www.anthropic.com/research/effective-context-engineering-for-ai-agents) を参考に、必須の目的・規則と予算内抜粋を分け、作業中の探索は期限をタスク中に限定したCLIで行う。実装用コピーにDBやテストコードを追加しない。
+- [GraphRAG](https://github.com/microsoft/graphrag) の関係をたどる考え方を小規模なSQLiteと決定論的な抽出に限定した。各回の再構築で失効処理を単純化する。常駐DB、LLMによる抽出、埋め込みモデルの採用は実測後に判断する。
+- [Harness Engineering](https://openai.com/index/harness-engineering/) と [StrongDM](https://factory.strongdm.ai/) を参考に、制約・独立検証を実行環境側で扱う。改善候補を適用する権限を検索系に持たせず、従来の人間決裁を維持する。
+- [Telem](https://blog.forter.dev/telem-teaching-systems-to-keep-promises/) を参考に外部から観測した操作と応答に出典を付け、仕様化を別判断にする。[Evals](https://www.anthropic.com/research/demystifying-evals-for-ai-agents) を参考に、課題・実行方式・採点入力を分け、実際の成果物を検査する。Fakeは回帰用で、モデルの能力評価には使用しない。

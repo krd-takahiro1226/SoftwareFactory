@@ -1,0 +1,239 @@
+{
+  "category": "application",
+  "status": "COMPLETED",
+  "agents": 16,
+  "repairs": 1,
+  "human": 1,
+  "events": [
+    {
+      "role": "Planner",
+      "mode": "codex",
+      "model": null,
+      "effort": null,
+      "elapsed_ms": null,
+      "usage": null,
+      "retry": null,
+      "usd": null
+    },
+    {
+      "role": "Architect",
+      "mode": "codex",
+      "model": null,
+      "effort": null,
+      "elapsed_ms": null,
+      "usage": null,
+      "retry": null,
+      "usd": null
+    },
+    {
+      "role": "QA",
+      "mode": "codex",
+      "model": null,
+      "effort": null,
+      "elapsed_ms": null,
+      "usage": null,
+      "retry": null,
+      "usd": null
+    },
+    {
+      "role": "Developer",
+      "mode": "codex",
+      "model": null,
+      "effort": null,
+      "retry": 0,
+      "usage": [
+        {
+          "cache_write_input_tokens": 0,
+          "cached_input_tokens": 179176,
+          "input_tokens": 194592,
+          "output_tokens": 4030,
+          "reasoning_output_tokens": 31
+        }
+      ],
+      "elapsed_ms": null,
+      "failed": [
+        "delivery-bdd-e2e"
+      ],
+      "usd": null
+    },
+    {
+      "role": "Developer",
+      "mode": "codex",
+      "model": null,
+      "effort": null,
+      "retry": 1,
+      "usage": [
+        {
+          "cache_write_input_tokens": 0,
+          "cached_input_tokens": 1120411,
+          "input_tokens": 1175630,
+          "output_tokens": 2699,
+          "reasoning_output_tokens": 539
+        }
+      ],
+      "elapsed_ms": null,
+      "failed": [],
+      "usd": null
+    },
+    {
+      "role": "Independent Reviewer",
+      "mode": "codex",
+      "model": null,
+      "effort": null,
+      "elapsed_ms": null,
+      "usage": null,
+      "retry": null,
+      "usd": null
+    },
+    {
+      "role": "Architect",
+      "mode": "codex",
+      "model": null,
+      "effort": null,
+      "elapsed_ms": null,
+      "usage": null,
+      "retry": null,
+      "usd": null
+    },
+    {
+      "role": "QA",
+      "mode": "codex",
+      "model": null,
+      "effort": null,
+      "elapsed_ms": null,
+      "usage": null,
+      "retry": null,
+      "usd": null
+    },
+    {
+      "role": "Developer",
+      "mode": "codex",
+      "model": null,
+      "effort": null,
+      "retry": 0,
+      "usage": [
+        {
+          "cache_write_input_tokens": 0,
+          "cached_input_tokens": 161291,
+          "input_tokens": 187101,
+          "output_tokens": 3543,
+          "reasoning_output_tokens": 52
+        }
+      ],
+      "elapsed_ms": null,
+      "failed": [],
+      "usd": null
+    },
+    {
+      "role": "Independent Reviewer",
+      "mode": "codex",
+      "model": null,
+      "effort": null,
+      "elapsed_ms": null,
+      "usage": null,
+      "retry": null,
+      "usd": null
+    },
+    {
+      "role": "Architect",
+      "mode": "codex",
+      "model": null,
+      "effort": null,
+      "elapsed_ms": null,
+      "usage": null,
+      "retry": null,
+      "usd": null
+    },
+    {
+      "role": "QA",
+      "mode": "codex",
+      "model": null,
+      "effort": null,
+      "elapsed_ms": null,
+      "usage": null,
+      "retry": null,
+      "usd": null
+    },
+    {
+      "role": "Developer",
+      "mode": "codex",
+      "model": null,
+      "effort": null,
+      "retry": 0,
+      "usage": [
+        {
+          "cache_write_input_tokens": 0,
+          "cached_input_tokens": 218109,
+          "input_tokens": 235691,
+          "output_tokens": 4622,
+          "reasoning_output_tokens": 56
+        }
+      ],
+      "elapsed_ms": null,
+      "failed": [],
+      "usd": null
+    },
+    {
+      "role": "Independent Reviewer",
+      "mode": "codex",
+      "model": null,
+      "effort": null,
+      "elapsed_ms": null,
+      "usage": null,
+      "retry": null,
+      "usd": null
+    },
+    {
+      "role": "QA",
+      "mode": "codex",
+      "model": null,
+      "effort": null,
+      "elapsed_ms": null,
+      "usage": null,
+      "retry": null,
+      "usd": null
+    },
+    {
+      "role": "Independent Reviewer",
+      "mode": "codex",
+      "model": null,
+      "effort": null,
+      "elapsed_ms": null,
+      "usage": null,
+      "retry": null,
+      "usd": null
+    }
+  ],
+  "verified": 26,
+  "integration": [
+    {
+      "name": "protected",
+      "passed": true
+    },
+    {
+      "name": "scope",
+      "passed": true
+    },
+    {
+      "name": "delivery-bdd-e2e",
+      "passed": true
+    }
+  ],
+  "revision": "33a6322",
+  "source": "Factory26Watchlist development/current.json + step2 reports",
+  "version": 1,
+  "runs": [
+    {
+      "run": "step2-4d22e9b864f512ab",
+      "fingerprintSHA256": "48e0cbd94efe83812722fef118318e7bb90c563f0e9b84daaaf46cc9795c0e55"
+    },
+    {
+      "run": "step2-3d7ef6dea569cf40",
+      "fingerprintSHA256": "c65ab013a62126ac3284c538b60ef74105959bf3e11f0c6663e1a23514656b57"
+    },
+    {
+      "run": "step2-0749e9226ebd604e",
+      "fingerprintSHA256": "fc5ba38c3826bcf286a995e2582f41019ea2e43e1ec6844d47ebd4db59e0357b"
+    }
+  ]
+}

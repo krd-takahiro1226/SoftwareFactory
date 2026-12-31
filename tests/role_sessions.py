@@ -11,8 +11,11 @@ import json,sys,uuid
 from pathlib import Path
 prompt=json.load(sys.stdin)
 assert "--ephemeral" in sys.argv and "--no-subagents" in sys.argv
-if "--json" in sys.argv:
-    assert "workspace-write" in sys.argv
+if "workspace-write" in sys.argv:
+    import subprocess,shlex
+    packet=json.loads(prompt["task"])
+    rows=json.loads(subprocess.check_output([*shlex.split(packet["jit"]["command"]),"get_related_requirements","sample/src/lib.rs"]))
+    assert any(r["id"]=="R1" for r in rows)
     Path("src/lib.rs").write_text("pub fn add(a: i32, b: i32) -> i32 {\\n    a + b\\n}\\n")
     print(json.dumps({"type":"thread.started","thread_id":str(uuid.uuid4())}))
     print(json.dumps({"type":"turn.completed"}))
@@ -23,7 +26,8 @@ else:
         assert "a + b" in prompt["data"][1]["src/lib.rs"][1]
         example["implicit"]=["範囲外の扱い"]
         example["residual"]=["オーバーフロー"]
-    print(json.dumps(example))
+    print(json.dumps({"type":"item.completed","item":{"type":"agent_message","text":json.dumps(example)}}))
+    print(json.dumps({"type":"turn.completed","usage":{"input_tokens":5,"output_tokens":2}}))
 """
 
 

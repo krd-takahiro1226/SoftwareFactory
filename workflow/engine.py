@@ -39,7 +39,9 @@ def tree(path):
             require(budget >= 0, "入力が32 MiBを超過")
             files[str(p.relative_to(root))] = [
                 p.stat().st_mode,
-                p.read_bytes().decode(),
+                hashlib.sha256(p.read_bytes()).hexdigest()
+                if p.name == ".DS_Store"
+                else p.read_bytes().decode(),
             ]
         else:
             require(p.is_dir(), "通常ファイルのみ")
@@ -53,8 +55,13 @@ def candidate_hash(path):
         h.update(len(name.encode()).to_bytes(8, "big"))
         h.update(name.encode())
         h.update((mode & 0o777).to_bytes(4, "big"))
-        h.update(len(content.encode()).to_bytes(8, "big"))
-        h.update(content.encode())
+        raw = (
+            (Path(path) / name).read_bytes()
+            if Path(name).name == ".DS_Store"
+            else content.encode()
+        )
+        h.update(len(raw).to_bytes(8, "big"))
+        h.update(raw)
     return h.hexdigest()
 
 
@@ -62,13 +69,18 @@ def inputs(config):
     return {k: digest(tree(config[k])) for k in ("source", "approved")}
 
 
+settings = {}
+
+
+def role_policy(role):
+    policy = settings.get("roles", {}).get(role, {})
+    count = policy.get("max_attempts", 1)
+    require(type(count) is int and 1 <= count <= 10, "role max_attempts")
+    return policy
+
+
 def session(state, role, instruction, data, example):
-    event = dict(
-        role=role, id=secrets.token_hex(8), time=time.time(), mode=state["mode"]
-    )
-    state["history"].append(event)
-    if state["mode"] == "fake":
-        return example
+    policy = role_policy(role)
     prompt = dict(
         role=role,
         instruction=instruction
@@ -76,9 +88,24 @@ def session(state, role, instruction, data, example):
         example=example,
         data=data,
     )
-    with tempfile.TemporaryDirectory() as cwd:
-        p = subprocess.run(
-            [
+    for n in range(policy.get("max_attempts", 1)):
+        model = (policy.get("retry_model") if n else None) or policy.get("model")
+        event = dict(
+            role=role,
+            id=secrets.token_hex(8),
+            time=time.time(),
+            mode=state["mode"],
+            model=model,
+            effort=policy.get("effort"),
+            retry=n,
+            usage=None,
+        )
+        state["history"].append(event)
+        start = time.monotonic()
+        try:
+            if state["mode"] == "fake":
+                return example
+            args = [
                 "codex",
                 "exec",
                 "--sandbox",
@@ -86,16 +113,47 @@ def session(state, role, instruction, data, example):
                 "--ephemeral",
                 "--no-subagents",
                 "--skip-git-repo-check",
-                "-",
-            ],
-            cwd=cwd,
-            input=json.dumps(prompt, ensure_ascii=False),
-            capture_output=True,
-            text=True,
-            timeout=900,
-            check=True,
-        )
-        return json.loads(p.stdout)
+            ]
+            for flag, value in [("--model", model), ("--effort", event["effort"])]:
+                if value:
+                    args.extend([flag, value])
+            with tempfile.TemporaryDirectory() as cwd:
+                p = subprocess.run(
+                    [*args, "--json", "-"],
+                    cwd=cwd,
+                    input=json.dumps(prompt, ensure_ascii=False),
+                    capture_output=True,
+                    text=True,
+                    timeout=900,
+                    check=True,
+                )
+                events = [json.loads(line) for line in p.stdout.splitlines()]
+                require(
+                    any(x.get("type") == "turn.completed" for x in events)
+                    and not any(
+                        x.get("type") in ("turn.failed", "error") for x in events
+                    ),
+                    "Codex session failed",
+                )
+                event["usage"] = [
+                    x["usage"]
+                    for x in events
+                    if x.get("type") == "turn.completed" and x.get("usage")
+                ] or None
+                messages = [
+                    x["item"]["text"]
+                    for x in events
+                    if x.get("type") == "item.completed"
+                    and x["item"]["type"] == "agent_message"
+                ]
+                require(messages, "Codex message missing")
+                return json.loads(messages[-1])
+        except (ValueError, subprocess.SubprocessError) as err:
+            event["error"] = type(err).__name__
+            if n + 1 >= policy.get("max_attempts", 1):
+                raise
+        finally:
+            event["elapsed_ms"] = round((time.monotonic() - start) * 1000)
 
 
 def generate(state, request, config, feedback):
@@ -516,15 +574,53 @@ def inspect(path, cfg):
 
 def run_task(state, path, cfg, t):
     run = "step2-" + secrets.token_hex(8)
-    write(
-        path,
-        dict(cfg, goal=json.dumps([cfg["goal"], state["spec"], t], ensure_ascii=False)),
+    import context
+
+    role = "Refactor" if t["id"] == "Refactor" else "Developer"
+    policy = role_policy(role)
+    task = cfg.copy()
+    for key in ("model", "effort", "retry_model"):
+        if key in policy:
+            task[key] = policy[key]
+    task["max_attempts"] = min(
+        task["max_attempts"], policy.get("max_attempts", task["max_attempts"])
     )
-    log = dict(role="Developer", id=run, time=time.time(), mode=state["mode"])
-    state["history"].append(log)
-    proc = subprocess.run(
-        [BIN, "run", run, path, state["mode"]], stdout=subprocess.DEVNULL
-    )
+    ref = path.with_name("current.json" if "seal" in state else "project.json")
+    with tempfile.TemporaryDirectory(dir=path.parent) as tmp:
+        db = Path(tmp).resolve() / "snapshot.sqlite"
+        builder = context.build(db, state, cfg, ref, context.entries(settings))
+        packet = context.packet(
+            builder, state, cfg, t, settings.get("context_chars", 4200)
+        )
+        packet["jit"] = dict(
+            command=context.shlex.join(
+                [
+                    "python3",
+                    "-I",
+                    str(Path(context.__file__).with_name("retrieval.py").resolve()),
+                    str(db),
+                ]
+            ),
+            arguments=["TOOL", "QUERY"],
+            tools=list(context.TOOLS),
+            scope="read-only task-start snapshot",
+        )
+        builder.store.db.close()
+        write(path, dict(task, goal=context.encode(packet)))
+        log = dict(
+            role="Developer",
+            stage=role,
+            id=run,
+            time=time.time(),
+            mode=state["mode"],
+            task=t["id"],
+            commit=packet["mandatory"]["commit"],
+            packet=packet,
+        )
+        state["history"].append(log)
+        proc = subprocess.run(
+            [BIN, "run", run, path, state["mode"]], stdout=subprocess.DEVNULL
+        )
     root = Path(".factory") / run
     report = read(root / "report.json")
     log.update(state=report["state"], reason=report["reason"])
@@ -532,6 +628,8 @@ def run_task(state, path, cfg, t):
         dict(session=a["agent"]["session"] if a["agent"] else None, gates=a["gates"])
         for a in report["attempts"]
     ]
+    if proc.returncode or report["state"] != "COMPLETED":
+        state["insights"] = context.summary(state, cfg, ref, settings)
     require(
         proc.returncode == 0 and report["state"] == "COMPLETED", "Step 1 不合格 " + run
     )
@@ -543,7 +641,14 @@ def run_task(state, path, cfg, t):
         gates=report["attempts"][-1]["gates"],
         run=run,
     )
+    before, after = tree(cfg["source"]), tree(root / "work")
+    log["changed"] = [
+        name for name in cfg["allowed"] if before.get(name) != after.get(name)
+    ]
     state["results"].append(result)
+    state["insights"] = context.summary(
+        state, dict(cfg, source=str(root / "work")), ref, settings
+    )
     state.update(candidate=str(root / "work"), candidateHash=result["gates"][0]["hash"])
 
 

@@ -44,6 +44,12 @@ async function test(){
     }
     await page.locator('main small').filter({hasText:'COMPLETED'}).waitFor({timeout:1800000})
     const state=JSON.parse(fs.readFileSync(path.join(cwd,'.factory/projects/demo/project.json')))
+    assert.ok(state.history.find(x=>x.packet).packet.mandatory.allowed.includes('src/lib.rs'))
+    assert.ok(state.insights.learning.candidates.some(x=>x.topic==='unit'))
+    await page.locator('#knowledge input').fill('R1')
+    await page.getByRole('button',{name:'Requirement R1',exact:true}).click()
+    await page.locator('#knowledge button').filter({hasText:'CONSTRAINS B1'}).first().click()
+    await page.locator('#knowledge h3').getByText('B1',{exact:true}).or(page.locator('#knowledge h3').filter({hasText:'B1'})).first().waitFor()
     assert.equal(state.integration.length,7)
     assert.deepEqual(state.verified,['S1'])
     assert.equal(state.history.at(-3).attempts.length,2)
